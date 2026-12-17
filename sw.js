@@ -1,7 +1,8 @@
 /* Pocket Arcade service worker — network-first so updates always land when
-   online; cache fallback keeps the games working fully offline.
-   Bump CACHE whenever shipped files change (precaches the fresh copy). */
-var CACHE = 'pocket-arcade-v6';
+ * online; cache fallback keeps the games working fully offline.
+ * EVERY DEPLOY: bump the CACHE version string below — installed apps detect
+ * the change via reg.update() and show the "new version" toast (js/common.js). */
+var CACHE = 'pocket-arcade-v7';
 var ASSETS = [
   './',
   './index.html',

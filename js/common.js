@@ -38,3 +38,41 @@ window.showToast = function (msg) {
     navigator.serviceWorker.register(path).catch(function () { /* offline-first still works */ });
   });
 })();
+
+/* Update checker: when a new version ships, tell the user and force-refresh.
+   reg.update() bypasses the HTTP cache, so installed apps pick up updates
+   on open / when they come to the foreground / every 10 min while open. */
+(function updateChecker() {
+  if (!('serviceWorker' in navigator)) return;
+  var hadController = !!navigator.serviceWorker.controller;
+  var reloading = false;
+
+  function reloadNow() {
+    if (reloading) return;
+    reloading = true;
+    location.reload();
+  }
+
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!hadController) return; // first install — this page is already fresh
+    var el = document.createElement('div');
+    el.className = 'toast show';
+    el.style.pointerEvents = 'auto'; // tappable: force refresh right now
+    el.textContent = '✨ New version available — tap to update';
+    document.body.appendChild(el);
+    el.onclick = reloadNow;
+    setTimeout(reloadNow, 2500); // auto-apply even if the user doesn't tap
+  });
+
+  function checkForUpdate() {
+    navigator.serviceWorker.getRegistration().then(function (reg) {
+      if (reg) reg.update();
+    }).catch(function () { /* offline or no registration yet */ });
+  }
+
+  window.addEventListener('load', function () { setTimeout(checkForUpdate, 3000); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') checkForUpdate();
+  });
+  setInterval(checkForUpdate, 10 * 60 * 1000);
+})();
