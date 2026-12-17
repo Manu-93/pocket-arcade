@@ -1,5 +1,5 @@
 /* Pocket Arcade service worker — cache-first so the games work fully offline. */
-var CACHE = 'pocket-arcade-v2';
+var CACHE = 'pocket-arcade-v3';
 var ASSETS = [
   './',
   './index.html',
