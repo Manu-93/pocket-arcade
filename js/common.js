@@ -1,5 +1,5 @@
 /* Shared helpers: persistent storage (localStorage), stars, toast, service worker. */
-window.PA_VERSION = 'v9';
+window.PA_VERSION = 'v10';
 
 /* Version marker: appended to the hub footer, or a subtle fixed chip on pages
  * without one — so it's always visible which build is running. Keep in sync
@@ -60,46 +60,82 @@ window.showToast = function (msg) {
   if (!('serviceWorker' in navigator)) return;
   var path = location.pathname.indexOf('/games/') !== -1 ? '../sw.js' : 'sw.js';
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register(path).catch(function () { /* offline-first still works */ });
+    // updateViaCache:'none' — reg.update() must revalidate sw.js over the
+    // network, never serve it from the browser HTTP cache (GH Pages sends
+    // max-age=600, which would delay/deny update checks for 10+ minutes).
+    navigator.serviceWorker.register(path, { updateViaCache: 'none' }).catch(function () { /* offline-first still works */ });
   });
 })();
 
-/* Update checker: when a new version ships, tell the user and force-refresh.
-   reg.update() bypasses the HTTP cache, so installed apps pick up updates
-   on open / when they come to the foreground / every 10 min while open. */
+/* Update checker: the page verifies it is running the LATEST build itself —
+   it fetches the deployed sw.js with cache:'no-store' + a unique query, which
+   bypasses BOTH the browser HTTP cache and the SW cache. When a newer version
+   is out: install it (reg.update()), wait for the new SW to activate, then
+   auto-reload. Runs on load, on foreground return, on focus, on bfcache
+   resume, and every 5 min — installed apps update themselves, no cache
+   clearing or manual restarts needed. The version source is the CACHE string
+   in sw.js, so the deploy rule stays: bump sw.js CACHE + PA_VERSION together. */
 (function updateChecker() {
   if (!('serviceWorker' in navigator)) return;
   var hadController = !!navigator.serviceWorker.controller;
-  var reloading = false;
+  var checking = false, reloading = false;
+  var attempts = {}; // remote version -> reload attempts this session (loop guard)
+  var SW_PATH = location.pathname.indexOf('/games/') !== -1 ? '../sw.js' : 'sw.js';
+
+  function verNum(v) { var m = /v(\d+)/.exec(v || ''); return m ? +m[1] : 0; }
+  function localNum() { return verNum(window.PA_VERSION); }
 
   function reloadNow() {
     if (reloading) return;
     reloading = true;
-    location.reload();
+    showToast('✨ New version — updating…');
+    setTimeout(function () { location.reload(); }, 1200);
   }
 
-  navigator.serviceWorker.addEventListener('controllerchange', function () {
-    if (!hadController) return; // first install — this page is already fresh
-    var el = document.createElement('div');
-    el.className = 'toast show';
-    el.style.pointerEvents = 'auto'; // tappable: force refresh right now
-    el.textContent = '✨ New version available — tap to update';
-    document.body.appendChild(el);
-    el.onclick = reloadNow;
-    setTimeout(reloadNow, 2500); // auto-apply even if the user doesn't tap
-  });
-
-  function checkForUpdate() {
+  function applyUpdate(remote) {
+    if (reloading) return;
+    var n = attempts[remote] || 0;
+    if (n >= 3) return; // pathological case: stop retrying this session
+    attempts[remote] = n + 1;
     navigator.serviceWorker.getRegistration().then(function (reg) {
-      if (reg) reg.update();
-    }).catch(function () { /* offline or no registration yet */ });
+      if (reg) reg.update(); // new sw.js has skipWaiting -> activates on install
+      var waited = 0;
+      (function poll() {
+        var busy = reg && (reg.installing || reg.waiting);
+        if (!busy || waited >= 10000) { reloadNow(); return; } // SW settled (or timeout)
+        waited += 500;
+        setTimeout(poll, 500);
+      })();
+    }).catch(reloadNow);
   }
 
-  window.addEventListener('load', function () { setTimeout(checkForUpdate, 3000); });
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') checkForUpdate();
+  function check() {
+    if (checking || reloading || document.hidden) return; // hidden: retry on foreground
+    checking = true;
+    fetch(SW_PATH + '?_upd=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (txt) {
+        var m = /pocket-arcade-v(\d+)/.exec(txt);
+        var remote = m ? +m[1] : 0;
+        checking = false;
+        if (remote > localNum()) applyUpdate(remote);
+      })
+      .catch(function () { checking = false; }); // offline: nothing to update to
+  }
+
+  // Backstop: if a new SW takes control while this page is open (mid-session
+  // deploy), refresh too. First-ever install is skipped — that page is fresh.
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (hadController) reloadNow();
   });
-  setInterval(checkForUpdate, 10 * 60 * 1000);
+
+  window.addEventListener('load', function () { setTimeout(check, 3000); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') setTimeout(check, 500);
+  });
+  window.addEventListener('focus', function () { setTimeout(check, 500); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) setTimeout(check, 500); });
+  setInterval(check, 5 * 60 * 1000);
 })();
 
 /* In-game menu: ☰ button appended to every game's topbar -> level select,

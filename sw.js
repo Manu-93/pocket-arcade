@@ -1,8 +1,11 @@
 /* Pocket Arcade service worker — network-first so updates always land when
  * online; cache fallback keeps the games working fully offline.
- * EVERY DEPLOY: bump the CACHE version string below — installed apps detect
- * the change via reg.update() and show the "new version" toast (js/common.js). */
-var CACHE = 'pocket-arcade-v9';
+ * Network fetches use cache:'reload' so the browser HTTP cache (GH Pages
+ * sends max-age=600) can never serve stale files after a deploy.
+ * EVERY DEPLOY: bump the CACHE version string below AND PA_VERSION in
+ * js/common.js together — clients poll sw.js itself (cache-busted) and
+ * auto-reload when it moves, no user action needed. */
+var CACHE = 'pocket-arcade-v10';
 var ASSETS = [
   './',
   './index.html',
@@ -41,10 +44,12 @@ self.addEventListener('activate', function (event) {
 
 self.addEventListener('fetch', function (event) {
   if (event.request.method !== 'GET') return;
+  var url = new URL(event.request.url);
   event.respondWith(
-    fetch(event.request).then(function (response) {
-      // Fresh copy: keep the offline cache updated too.
-      if (response.ok && new URL(event.request.url).origin === self.location.origin) {
+    fetch(event.request, { cache: 'reload' }).then(function (response) {
+      // Fresh copy: keep the offline cache updated too. Update probes
+      // (?_upd=<ts>) change on every poll — never cache them.
+      if (response.ok && url.origin === self.location.origin && !url.searchParams.has('_upd')) {
         var copy = response.clone();
         caches.open(CACHE).then(function (cache) { cache.put(event.request, copy); });
       }
