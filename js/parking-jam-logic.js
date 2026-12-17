@@ -70,57 +70,107 @@
     return { solvable: true, removed: removedIds };
   }
 
-  /* Generate a verified-solvable lot for `level` (1-based).
-   * Deterministic for a given level: same seed => same lot, every time. */
+  /* Generate a verified-solvable, fully crowded lot for `level` (1-based).
+   * Deterministic for a given level: same seed => same lot, every time.
+   *
+   * Crowding strategy — "reverse peel": cars are placed so that every car's
+   * exit path is clear of all cars placed BEFORE it. Then the reverse of the
+   * placement order is a valid escape sequence (the last car placed has a
+   * fully clear path and leaves first), so the lot is always solvable — while
+   * the grid can be packed right up to the density cap. */
   function generate(level, seed) {
     var rng = mulberry32(seed !== undefined ? seed : level * 7919 + 13);
     var size = Math.min(5 + Math.floor((level - 1) / 4), 8);
-    var target = Math.min(7 + (level - 1) * 2, size * size - 6);
+    // density cap ramps with level: ~62% at level 1 up to ~96% later on
+    var cap = Math.max(7, Math.floor(size * size * Math.min(0.62 + (level - 1) * 0.045, 0.96)));
 
+    var best = null;
+    for (var attempt = 0; attempt < 8; attempt++) {
+      var cars = peelFill(size, cap, rng);
+      cars = polish(size, cap, cars, rng);
+      if (!best || cars.length > best.length) best = cars;
+      if (best.length >= cap) break;
+    }
+
+    // Safety net (construction already guarantees solvability): drop any stuck car.
+    var res = solvable(best, size);
+    while (!res.solvable) {
+      var stuck = {};
+      res.removed.forEach(function (id) { stuck[id] = true; });
+      best = best.filter(function (c) { return !stuck[c.id]; });
+      res = solvable(best, size);
+    }
+    // re-id contiguously after any pruning
+    best.forEach(function (c, i) { c.id = i; });
+
+    return { level: level, size: size, cars: best || [] };
+  }
+
+  /* Pack the lot: repeatedly sweep empty cells and place a car whenever one of
+   * its directions has a path clear of all already-placed cars. Stops when the
+   * cap is reached or no further car can be added without breaking solvability. */
+  function peelFill(size, cap, rng) {
+    var placed = [];
+    var occ = {};
+    while (placed.length < cap) {
+      var empties = [];
+      for (var r = 0; r < size; r++)
+        for (var c = 0; c < size; c++)
+          if (!occ[r + ',' + c]) empties.push([r, c]);
+      empties = shuffle(empties, rng);
+      var added = 0;
+      for (var i = 0; i < empties.length && placed.length < cap; i++) {
+        var dirs = shuffle(DIR_KEYS, rng);
+        for (var d = 0; d < 4; d++) {
+          var car = { id: placed.length, r: empties[i][0], c: empties[i][1], dir: dirs[d] };
+          if (pathClear(car, occ, size)) {
+            placed.push(car);
+            occ[car.r + ',' + car.c] = true;
+            added++;
+            break;
+          }
+        }
+      }
+      if (!added) break; // jammed: every empty cell is walled in
+    }
+    return placed;
+  }
+
+  /* Polish phase: peel-fill jams when every empty cell is walled in, but a lot
+   * can still accept more cars if their escape fits SOME order (not necessarily
+   * the peel order). Try each empty cell; keep the car only if the lot stays
+   * solvable under the greedy check. */
+  function polish(size, cap, cars, rng) {
+    cars = cars.slice();
+    while (cars.length < cap) {
+      var occ = occupiedSet(cars);
+      var empties = shuffle(cellsExcept(size, occ), rng);
+      var added = 0;
+      var nextId = cars.reduce(function (m, c) { return Math.max(m, c.id); }, -1) + 1;
+      for (var i = 0; i < empties.length && cars.length < cap; i++) {
+        var dir = DIR_KEYS[Math.floor(rng() * 4)];
+        var cand = { id: nextId++, r: empties[i][0], c: empties[i][1], dir: dir };
+        if (solvable(cars.concat([cand]), size).solvable) {
+          cars.push(cand);
+          added++;
+        }
+      }
+      if (!added) break;
+    }
+    return cars;
+  }
+
+  function allCells(size) {
     var cells = [];
     for (var r = 0; r < size; r++)
       for (var c = 0; c < size; c++) cells.push([r, c]);
+    return cells;
+  }
 
-    var best = null;
-    for (var attempt = 0; attempt < 40; attempt++) {
-      var shuffled = shuffle(cells, rng);
-      var want = Math.min(target + 8, shuffled.length);
-      var cars = [];
-      for (var i = 0; i < want; i++) {
-        cars.push({
-          id: i,
-          r: shuffled[i][0],
-          c: shuffled[i][1],
-          dir: DIR_KEYS[Math.floor(rng() * 4)]
-        });
-      }
-
-      // Prune cars that make the lot unsolvable until it is solvable.
-      var res = solvable(cars, size);
-      while (!res.solvable) {
-        var stuck = {};
-        res.removed.forEach(function (id) { stuck[id] = true; });
-        cars = cars.filter(function (c) { return !stuck[c.id]; });
-        res = solvable(cars, size);
-      }
-
-      // Top up: try adding more cars while the lot stays solvable.
-      var occ = occupiedSet(cars);
-      var empties = shuffle(cells.filter(function (cell) {
-        return !occ[cell[0] + ',' + cell[1]];
-      }), rng);
-      var nextId = cars.reduce(function (m, c) { return Math.max(m, c.id); }, -1) + 1;
-      for (var k = 0; k < empties.length && cars.length < target; k++) {
-        var cand = { id: nextId++, r: empties[k][0], c: empties[k][1], dir: DIR_KEYS[Math.floor(rng() * 4)] };
-        var trial = cars.concat([cand]);
-        if (solvable(trial, size).solvable) cars = trial;
-      }
-
-      if (!best || cars.length > best.cars.length) best = cars;
-      if (cars.length >= target) break;
-    }
-
-    return { level: level, size: size, cars: best || [] };
+  function cellsExcept(size, occ) {
+    return allCells(size).filter(function (cell) {
+      return !occ[cell[0] + ',' + cell[1]];
+    });
   }
 
   return {

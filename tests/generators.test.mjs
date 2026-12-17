@@ -14,6 +14,13 @@ test('Parking Jam: levels 1..15 are deterministic, valid and solvable', () => {
     assert.deepStrictEqual(a, b, `level ${level} not deterministic`);
     assert.ok(a.cars.length >= 7, `level ${level}: too few cars (${a.cars.length})`);
 
+    // Crowded lot is the point of the game: density must ramp up and stay high.
+    const density = a.cars.length / (a.size * a.size);
+    assert.ok(density >= 0.55, `level ${level}: lot not crowded enough (${Math.round(density * 100)}%)`);
+    if (level >= 9) {
+      assert.ok(density >= 0.9, `level ${level}: big lots should be packed (${Math.round(density * 100)}%)`);
+    }
+
     const seen = new Set();
     for (const car of a.cars) {
       assert.ok(car.r >= 0 && car.r < a.size && car.c >= 0 && car.c < a.size, `level ${level}: car out of bounds`);
