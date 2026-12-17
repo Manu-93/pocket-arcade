@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Bus Out — Pocket Arcade</title>
+<meta name="theme-color" content="#12141f">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="topbar">
+  <a class="back" href="../index.html" aria-label="Back">‹</a>
+  <h2>🚌 Bus Out</h2>
+  <div class="hud" id="hud"></div>
+</div>
+<div class="stage">
+  <div class="queue" id="queue"></div>
+  <div class="bays" id="bays"></div>
+  <div class="jamgrid" id="jam"></div>
+  <div class="legend" id="legend"></div>
+  <div class="controls">
+    <button class="btn" id="btn-hint">💡 Hint</button>
+    <button class="btn" id="btn-restart">↺ Restart</button>
+  </div>
+  <p class="lmeta">Tap a bus with a clear lane to send it to a station. Riders board in queue order — only their color, only free seats.</p>
+</div>
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <h3 id="ov-title"></h3>
+    <div class="stars" id="ov-stars"></div>
+    <p id="ov-text"></p>
+    <button class="btn primary" id="ov-next">Next level ▸</button>
+    <button class="btn" id="ov-replay">Replay</button>
+  </div>
+</div>
+<script src="../js/common.js"></script>
+<script src="../js/bus-out-logic.js"></script>
+<script>
+(function () {
+  'use strict';
+  var BO = window.BusOut;
+  var jamEl = document.getElementById('jam');
+  var queueEl = document.getElementById('queue');
+  var baysEl = document.getElementById('bays');
+  var legendEl = document.getElementById('legend');
+  var hud = document.getElementById('hud');
+  var overlay = document.getElementById('overlay');
+
+  var level = Store.get('busout', { level: 1 }).level || 1;
+  var state, hints, won, busEls;
+
+  function load() {
+    var lvl = BO.generate(level);
+    state = {
+      jam: lvl.jam,
+      bays: new Array(lvl.bays).fill(null),
+      queue: lvl.queue.slice(),
+      rows: lvl.rows,
+      cols: lvl.cols
+    };
+    state = BO.normalize(state);
+    hints = 0;
+    won = false;
+    overlay.classList.remove('show');
+    renderAll();
+    updateHud();
+  }
+
+  function updateHud() {
+    hud.textContent = 'Lv ' + level + ' · ' + state.queue.length + ' waiting';
+  }
+
+  function renderAll() {
+    renderQueue();
+    renderBays();
+    renderJam();
+    renderLegend();
+  }
+
+  function renderQueue() {
+    queueEl.innerHTML = '<div class="qlabel">Waiting (' + state.queue.length + ')</div>';
+    state.queue.forEach(function (color, i) {
+      var p = document.createElement('div');
+      p.className = 'pax' + (i === 0 ? ' front' : '');
+      p.style.background = BO.COLOR_HEX[color];
+      queueEl.appendChild(p);
+    });
+  }
+
+  function renderBays() {
+    baysEl.innerHTML = '';
+    state.bays.forEach(function (b) {
+      var el = document.createElement('div');
+      el.className = 'bay' + (b ? ' filled' : '');
+      if (b) {
+        var mb = document.createElement('div');
+        mb.className = 'minibus';
+        mb.style.background = BO.COLOR_HEX[b.color];
+        mb.innerHTML = '🚌<span class="seats">' + b.seats + ' seat' + (b.seats === 1 ? '' : 's') + '</span>';
+        el.appendChild(mb);
+      }
+      baysEl.appendChild(el);
+    });
+  }
+
+  function renderJam() {
+    jamEl.innerHTML = '';
+    var pctW = 100 / state.cols, pctH = 100 / state.rows;
+    jamEl.style.width = 'min(92vw, 440px)';
+    jamEl.style.aspectRatio = state.cols + '/' + state.rows;
+    busEls = {};
+    state.jam.forEach(function (bus) {
+      var el = document.createElement('div');
+      el.className = 'bus';
+      el.style.left = 'calc(' + (bus.c * pctW) + '% + 3px)';
+      el.style.top = 'calc(' + (bus.r * pctH) + '% + 3px)';
+      el.style.width = 'calc(' + pctW + '% - 6px)';
+      el.style.height = 'calc(' + pctH + '% - 6px)';
+      el.style.background = BO.COLOR_HEX[bus.color];
+      el.innerHTML = '<span class="arrow">' + BO.ARROW[bus.dir] + '</span>';
+      el.addEventListener('click', function () { tapBus(bus, el); });
+      jamEl.appendChild(el);
+      busEls[bus.id] = el;
+    });
+  }
+
+  function renderLegend() {
+    var seen = {};
+    legendEl.innerHTML = '';
+    state.queue.forEach(function (color) {
+      if (seen[color]) return;
+      seen[color] = true;
+      var s = document.createElement('span');
+      s.innerHTML = '<span class="dot" style="background:' + BO.COLOR_HEX[color] + '"></span>' + color;
+      legendEl.appendChild(s);
+    });
+  }
+
+  function tapBus(bus, el) {
+    if (won) return;
+    if (!BO.busFree(bus, state.jam, state.rows, state.cols)) {
+      var d = BO.DIRS[bus.dir];
+      el.style.setProperty('--bx', (d[1] * 5) + 'px');
+      el.style.setProperty('--by', (d[0] * 5) + 'px');
+      el.classList.remove('bumping');
+      void el.offsetWidth;
+      el.classList.add('bumping');
+      return;
+    }
+    var res = BO.dispatchRaw(state, bus.id);
+    if (!res) { showToast('Stations are full!'); return; }
+    state = BO.normalize({ jam: res.jam, bays: res.bays, queue: state.queue, rows: state.rows, cols: state.cols });
+    renderAll();
+    updateHud();
+    if (BO.isWon(state)) win();
+    else if (BO.isDead(state)) dead();
+  }
+
+  function stars() { return hints === 0 ? 3 : hints === 1 ? 2 : 1; }
+
+  function win() {
+    won = true;
+    var s = stars();
+    document.getElementById('ov-title').textContent = 'Everyone home! 🎉';
+    document.getElementById('ov-stars').innerHTML = starsHtml(s);
+    document.getElementById('ov-text').textContent = s === 3 ? 'Perfect — no hints needed.' : 'Hints used: ' + hints + '. Try for three stars!';
+    var saved = Store.get('busout', { level: 1 });
+    if (level + 1 > (saved.level || 1)) Store.set('busout', { level: level + 1 });
+    overlay.classList.add('show');
+  }
+
+  function dead() {
+    document.getElementById('ov-title').textContent = 'Dead end 😵';
+    document.getElementById('ov-stars').innerHTML = '';
+    document.getElementById('ov-text').textContent = 'No bus can move and no one can board. Restart and try another order.';
+    document.getElementById('ov-next').style.display = 'none';
+    overlay.classList.add('show');
+  }
+
+  document.getElementById('btn-hint').addEventListener('click', function () {
+    if (won) return;
+    hints++;
+    var free = BO.freeBuses(state.jam, state.rows, state.cols);
+    if (!free.length) { showToast('No free bus right now'); return; }
+    // prefer a bus matching the front of the queue
+    var front = state.queue[0];
+    var pick = free.find(function (b) { return b.color === front; }) || free[0];
+    var el = busEls[pick.id];
+    if (el) {
+      el.classList.add('hinted');
+      setTimeout(function () { el.classList.remove('hinted'); }, 1300);
+    }
+  });
+
+  document.getElementById('btn-restart').addEventListener('click', load);
+  document.getElementById('ov-replay').addEventListener('click', load);
+  document.getElementById('ov-next').addEventListener('click', function () {
+    document.getElementById('ov-next').style.display = '';
+    level++;
+    load();
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

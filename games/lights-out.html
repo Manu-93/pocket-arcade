@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Lights Out — Pocket Arcade</title>
+<meta name="theme-color" content="#12141f">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="topbar">
+  <a class="back" href="../index.html" aria-label="Back">‹</a>
+  <h2>💡 Lights Out</h2>
+  <div class="hud" id="hud"></div>
+</div>
+<div class="stage">
+  <div class="logrid" id="grid"></div>
+  <div class="controls">
+    <button class="btn" id="btn-restart">↺ Restart</button>
+  </div>
+  <p class="lmeta" id="meta"></p>
+</div>
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <h3 id="ov-title"></h3>
+    <div class="stars" id="ov-stars"></div>
+    <p id="ov-text"></p>
+    <button class="btn primary" id="ov-next">Next level ▸</button>
+    <button class="btn" id="ov-replay">Replay</button>
+  </div>
+</div>
+<script src="../js/common.js"></script>
+<script>
+(function () {
+  'use strict';
+  var N = 5;
+  var gridEl = document.getElementById('grid');
+  var overlay = document.getElementById('overlay');
+  var level = Store.get('lights', { level: 1 }).level || 1;
+  var cells, taps, par, won;
+
+  function idx(r, c) { return r * N + c; }
+
+  function scramble() {
+    // Apply k distinct random taps to an all-off board => always solvable.
+    var k = Math.min(2 + level, 20);
+    par = k;
+    var spots = [];
+    for (var i = 0; i < N * N; i++) spots.push(i);
+    for (var i2 = spots.length - 1; i2 > 0; i2--) {
+      var j = Math.floor(Math.random() * (i2 + 1));
+      var t = spots[i2]; spots[i2] = spots[j]; spots[j] = t;
+    }
+    cells = new Array(N * N).fill(false);
+    spots.slice(0, k).forEach(function (s) { toggleAt(s, true); });
+    if (!cells.some(Boolean)) toggleAt(spots[k], true); // never hand a solved board
+  }
+
+  function toggleAt(s, silent) {
+    var r = Math.floor(s / N), c = s % N;
+    [[r, c], [r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].forEach(function (p) {
+      if (p[0] >= 0 && p[0] < N && p[1] >= 0 && p[1] < N) cells[idx(p[0], p[1])] = !cells[idx(p[0], p[1])];
+    });
+  }
+
+  function load() {
+    won = false;
+    taps = 0;
+    overlay.classList.remove('show');
+    scramble();
+    render();
+    updateHud();
+  }
+
+  function updateHud() {
+    var on = cells.filter(Boolean).length;
+    hud.textContent = 'Lv ' + level + ' · ' + on + ' on';
+    document.getElementById('meta').textContent = 'Taps: ' + taps + ' · Par: ' + par + ' — switch every light off.';
+  }
+
+  function render() {
+    gridEl.innerHTML = '';
+    gridEl.style.gridTemplateColumns = 'repeat(' + N + ', 1fr)';
+    cells.forEach(function (on, s) {
+      var b = document.createElement('button');
+      b.className = 'lcell' + (on ? ' on' : '');
+      b.setAttribute('aria-label', 'light ' + s);
+      b.addEventListener('click', function () { tap(s); });
+      gridEl.appendChild(b);
+    });
+  }
+
+  function tap(s) {
+    if (won) return;
+    toggleAt(s);
+    taps++;
+    render();
+    updateHud();
+    if (!cells.some(Boolean)) win();
+  }
+
+  function stars() {
+    if (taps <= par) return 3;
+    if (taps <= par + Math.ceil(par / 2)) return 2;
+    return 1;
+  }
+
+  function win() {
+    won = true;
+    var s = stars();
+    document.getElementById('ov-title').textContent = 'All out! 💡';
+    document.getElementById('ov-stars').innerHTML = starsHtml(s);
+    document.getElementById('ov-text').textContent = 'Taps: ' + taps + ' · Par: ' + par + (s === 3 ? ' — perfect!' : '');
+    var saved = Store.get('lights', { level: 1 });
+    if (level + 1 > (saved.level || 1)) Store.set('lights', { level: level + 1 });
+    overlay.classList.add('show');
+  }
+
+  document.getElementById('btn-restart').addEventListener('click', load);
+  document.getElementById('ov-replay').addEventListener('click', load);
+  document.getElementById('ov-next').addEventListener('click', function () { level++; load(); });
+
+  load();
+})();
+</script>
+</body>
+</html>

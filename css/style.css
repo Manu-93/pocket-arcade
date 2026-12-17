@@ -1,0 +1,204 @@
+/* Pocket Arcade — shared styles (hub + all four games) */
+:root {
+  --bg: #12141f;
+  --bg2: #1a1d2e;
+  --card: #1e2235;
+  --line: #2a2f45;
+  --text: #e8eaf2;
+  --muted: #9aa0b5;
+  --accent: #4ecdc4;
+  --danger: #ff6b6b;
+  --gold: #ffe66d;
+  --radius: 16px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  min-height: 100dvh;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* ---------- Hub ---------- */
+body.hub { display: flex; flex-direction: column; align-items: center; padding: 24px 16px; }
+.hub header { text-align: center; margin: 10px 0 26px; }
+.hub h1 { font-size: 28px; margin: 0 0 6px; }
+.hub .tag { color: var(--muted); margin: 0; font-size: 14px; }
+#game-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; width: 100%; max-width: 460px; }
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--text);
+  transition: transform .12s;
+}
+.card:active { transform: scale(.97); }
+.card-icon {
+  font-size: 32px;
+  width: 56px; height: 56px;
+  display: grid; place-items: center;
+  background: color-mix(in srgb, var(--tint) 18%, transparent);
+  border-radius: 14px;
+}
+.card-name { font-weight: 700; font-size: 16px; }
+.card-desc { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.card-progress { font-size: 11px; color: var(--tint, var(--accent)); font-weight: 600; min-height: 14px; }
+.hub footer { margin-top: 30px; color: var(--muted); font-size: 12px; text-align: center; }
+
+/* ---------- Game chrome ---------- */
+.topbar { display: flex; align-items: center; gap: 8px; padding: 10px 14px 4px; max-width: 520px; margin: 0 auto; }
+.topbar a.back { color: var(--text); text-decoration: none; font-size: 22px; padding: 6px 10px; line-height: 1; }
+.topbar h2 { flex: 1; font-size: 18px; margin: 0; text-align: center; }
+.topbar .hud { font-size: 13px; color: var(--muted); min-width: 76px; text-align: right; white-space: nowrap; }
+.stage { max-width: 520px; margin: 0 auto; padding: 8px 14px 28px; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.btn {
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn:active { transform: scale(.96); }
+.btn.primary { background: var(--accent); color: #08221f; border-color: transparent; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 12%;
+  transform: translateX(-50%);
+  background: #000c; color: #fff;
+  padding: 10px 18px; border-radius: 999px;
+  font-size: 14px; opacity: 0; transition: opacity .2s;
+  pointer-events: none; z-index: 50; max-width: 86vw; text-align: center;
+}
+.toast.show { opacity: 1; }
+
+.overlay {
+  position: fixed; inset: 0;
+  background: #0b0d16d9;
+  display: none; place-items: center;
+  z-index: 100;
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+.overlay.show { display: grid; }
+.overlay .panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 28px 24px;
+  text-align: center;
+  max-width: 320px;
+  margin: 16px;
+}
+.overlay h3 { margin: 0 0 4px; font-size: 22px; }
+.overlay .stars { font-size: 30px; letter-spacing: 6px; margin: 10px 0; }
+.overlay .stars .on { color: var(--gold); }
+.overlay .stars .off { color: #3a3f55; }
+.overlay p { color: var(--muted); margin: 6px 0 16px; font-size: 14px; line-height: 1.4; }
+.overlay .btn { margin: 4px; }
+
+/* ---------- Parking Jam ---------- */
+.lot { position: relative; background: var(--bg2); border: 1px solid var(--line); border-radius: var(--radius); touch-action: none; }
+.lot .cellmark { position: absolute; border: 1px dashed #262b40; border-radius: 6px; }
+.car {
+  position: absolute;
+  border-radius: 8px;
+  display: grid; place-items: center;
+  cursor: pointer;
+  box-shadow: inset 0 -3px 0 #0003;
+  transition: left .18s, top .18s;
+}
+.car .arrow { opacity: .9; font-size: 12px; color: #ffffffd9; pointer-events: none; }
+.car.bumping { animation: bump .3s; }
+.car.hinted { outline: 3px solid var(--gold); outline-offset: 1px; }
+@keyframes bump {
+  0%, 100% { translate: 0 0; }
+  40% { translate: var(--bx, 0) var(--by, 0); }
+}
+
+/* ---------- Bus Out ---------- */
+.queue {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  justify-content: center; align-content: center;
+  background: var(--bg2); border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px; width: 100%; max-width: 470px; min-height: 46px;
+}
+.queue .qlabel { width: 100%; text-align: center; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+.pax { width: 19px; height: 19px; border-radius: 50%; box-shadow: inset 0 -2px 0 #0003; }
+.pax.front { outline: 2px solid #fff; outline-offset: 1px; }
+.bays { display: flex; gap: 10px; justify-content: center; width: 100%; }
+.bay {
+  width: 62px; height: 80px;
+  border: 2px dashed #333a55;
+  border-radius: 12px;
+  display: grid; place-items: center;
+}
+.bay.filled { border-style: solid; border-color: var(--line); background: var(--bg2); }
+.bay.shake { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.minibus {
+  width: 44px; height: 62px;
+  border-radius: 8px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 3px;
+  color: #fff; font-size: 11px; font-weight: 700;
+  box-shadow: inset 0 -3px 0 #0003;
+}
+.minibus .seats { font-size: 10px; opacity: .95; }
+.jamgrid { position: relative; background: var(--bg2); border: 1px solid var(--line); border-radius: var(--radius); touch-action: none; }
+.bus {
+  position: absolute;
+  border-radius: 8px;
+  display: grid; place-items: center;
+  cursor: pointer;
+  box-shadow: inset 0 -3px 0 #0003;
+}
+.bus .arrow { color: #ffffffd0; font-size: 12px; pointer-events: none; }
+.bus.bumping { animation: bump .3s; }
+.bus.hinted { outline: 3px solid var(--gold); outline-offset: 1px; }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; font-size: 12px; color: var(--muted); }
+.legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
+
+/* ---------- 2048 ---------- */
+.board2048 { position: relative; background: var(--bg2); border: 1px solid var(--line); border-radius: var(--radius); touch-action: none; }
+.board2048 .gridcell { position: absolute; background: #232840; border-radius: 8px; }
+.tile2048 { position: absolute; display: grid; place-items: center; border-radius: 8px; font-weight: 800; transition: transform .11s ease-in-out; will-change: transform; }
+.tile2048 .face { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 8px; }
+.tile2048.pop .face { animation: pop .16s ease-out; }
+.tile2048.merged .face { animation: popm .18s ease-out; }
+@keyframes pop { from { transform: scale(.4); } }
+@keyframes popm { 0% { transform: scale(.6); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.score2048 { display: flex; gap: 10px; }
+.scorebox { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 6px 14px; text-align: center; min-width: 84px; }
+.scorebox .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+.scorebox .val { font-size: 18px; font-weight: 800; }
+
+/* ---------- Lights Out ---------- */
+.logrid { display: grid; gap: 8px; width: min(92vw, 380px); }
+.lcell {
+  aspect-ratio: 1;
+  border-radius: 12px;
+  border: none;
+  background: #262b40;
+  cursor: pointer;
+  transition: background .1s, box-shadow .1s;
+  padding: 0;
+}
+.lcell.on { background: var(--gold); box-shadow: 0 0 16px #ffe66d55; }
+.lmeta { font-size: 13px; color: var(--muted); }

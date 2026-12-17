@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>2048 — Pocket Arcade</title>
+<meta name="theme-color" content="#12141f">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="apple-touch-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="topbar">
+  <a class="back" href="../index.html" aria-label="Back">‹</a>
+  <h2>🔢 2048</h2>
+  <div class="hud" id="hud"></div>
+</div>
+<div class="stage">
+  <div class="score2048">
+    <div class="scorebox"><div class="lbl">Score</div><div class="val" id="score">0</div></div>
+    <div class="scorebox"><div class="lbl">Best</div><div class="val" id="best">0</div></div>
+  </div>
+  <div class="board2048" id="board"></div>
+  <div class="controls">
+    <button class="btn" id="btn-new">↺ New game</button>
+  </div>
+  <p class="lmeta">Swipe (or use arrow keys) to slide tiles. Equal numbers merge!</p>
+</div>
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <h3 id="ov-title"></h3>
+    <div class="stars" id="ov-stars"></div>
+    <p id="ov-text"></p>
+    <button class="btn primary" id="ov-continue">Keep going</button>
+    <button class="btn" id="ov-new">New game</button>
+  </div>
+</div>
+<script src="../js/common.js"></script>
+<script>
+(function () {
+  'use strict';
+  var N = 4;
+  var boardEl = document.getElementById('board');
+  var overlay = document.getElementById('overlay');
+  var grid, score, best = Store.get('g2048', 0), nextId = 1, won = false, over = false;
+  var tileEls = {};
+
+  var FACE = {
+    2: ['#3b4261', '#e8eaf2'], 4: ['#46507a', '#e8eaf2'], 8: ['#5eeb8c', '#08221f'],
+    16: ['#3ecf72', '#08221f'], 32: ['#ffe66d', '#241d00'], 64: ['#ffcf3e', '#241d00'],
+    128: ['#ff9f68', '#2b1200'], 256: ['#ff8a4d', '#2b1200'], 512: ['#ff6b6b', '#2b0000'],
+    1024: ['#f4544d', '#2b0000'], 2048: ['#ff3b3b', '#fff'], 4096: ['#a78bfa', '#fff'],
+    8192: ['#8b5cf6', '#fff']
+  };
+
+  function newGame() {
+    grid = [];
+    for (var r = 0; r < N; r++) { grid.push(new Array(N).fill(null)); }
+    score = 0; won = false; over = false;
+    overlay.classList.remove('show');
+    addTile(); addTile();
+    render();
+  }
+
+  function addTile() {
+    var empty = [];
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (!grid[r][c]) empty.push([r, c]);
+    if (!empty.length) return;
+    var cell = empty[Math.floor(Math.random() * empty.length)];
+    grid[cell[0]][cell[1]] = { id: nextId++, val: Math.random() < 0.9 ? 2 : 4, fresh: true };
+  }
+
+  function render() {
+    var pct = 100 / N;
+    boardEl.innerHTML = '';
+    boardEl.style.width = 'min(92vw, 420px)';
+    boardEl.style.aspectRatio = '1';
+    for (var r = 0; r < N; r++) {
+      for (var c = 0; c < N; c++) {
+        var g = document.createElement('div');
+        g.className = 'gridcell';
+        g.style.left = 'calc(' + (c * pct) + '% + 4px)';
+        g.style.top = 'calc(' + (r * pct) + '% + 4px)';
+        g.style.width = 'calc(' + pct + '% - 8px)';
+        g.style.height = 'calc(' + pct + '% - 8px)';
+        boardEl.appendChild(g);
+      }
+    }
+    tileEls = {};
+    for (var r2 = 0; r2 < N; r2++) {
+      for (var c2 = 0; c2 < N; c2++) {
+        var t = grid[r2][c2];
+        if (t) boardEl.appendChild(tileEl(t, r2, c2));
+      }
+    }
+    document.getElementById('score').textContent = score;
+    document.getElementById('best').textContent = best;
+    document.getElementById('hud').textContent = 'Best ' + best;
+  }
+
+  function tileEl(t, r, c) {
+    var pct = 100 / N;
+    var el = document.createElement('div');
+    el.className = 'tile2048' + (t.fresh ? ' pop' : '') + (t.merged ? ' merged' : '');
+    el.style.left = '4px';
+    el.style.top = '4px';
+    el.style.width = 'calc(' + pct + '% - 8px)';
+    el.style.height = 'calc(' + pct + '% - 8px)';
+    el.style.transform = 'translate(calc(' + c + ' * (100% + 8px)), calc(' + r + ' * (100% + 8px)))';
+    var colors = FACE[t.val] || ['#e8eaf2', '#12141f'];
+    var face = document.createElement('div');
+    face.className = 'face';
+    face.style.background = colors[0];
+    face.style.color = colors[1];
+    face.style.fontSize = (t.val >= 1024 ? 16 : t.val >= 128 ? 20 : 24) + 'px';
+    face.textContent = t.val;
+    el.appendChild(face);
+    t.fresh = false; t.merged = false;
+    tileEls[t.id] = el;
+    return el;
+  }
+
+  /* Pure slide: returns result slots + gained score, mutates nothing. */
+  function slidePure(line) {
+    var tiles = line.filter(Boolean);
+    var out = [];
+    var gained = 0;
+    for (var i = 0; i < tiles.length; i++) {
+      if (i + 1 < tiles.length && tiles[i].val === tiles[i + 1].val) {
+        out.push({ val: tiles[i].val * 2, merged: true });
+        gained += tiles[i].val * 2;
+        i++;
+      } else {
+        out.push({ val: tiles[i].val, merged: false });
+      }
+    }
+    while (out.length < N) out.push(null);
+    return { out: out, gained: gained };
+  }
+
+  /* Lines ordered from the far side to the direction of movement. */
+  function linesFor(dr, dc) {
+    var lines = [];
+    for (var i = 0; i < N; i++) {
+      var line = [];
+      for (var k = 0; k < N; k++) {
+        if (dr !== 0) line.push([dr > 0 ? N - 1 - k : k, i]);
+        else line.push([i, dc > 0 ? N - 1 - k : k]);
+      }
+      lines.push(line);
+    }
+    return lines;
+  }
+
+  function move(dr, dc) {
+    if (over) return;
+    var lines = linesFor(dr, dc);
+    var results = lines.map(function (line) {
+      return slidePure(line.map(function (p) { return grid[p[0]][p[1]]; }));
+    });
+    var changed = false;
+    lines.forEach(function (line, li) {
+      line.forEach(function (p, k) {
+        var oldT = grid[p[0]][p[1]];
+        var res = results[li].out[k];
+        if ((oldT ? oldT.val : 0) !== (res ? res.val : 0)) changed = true;
+      });
+    });
+    if (!changed) return;
+    var newGrid = [];
+    for (var q = 0; q < N; q++) newGrid.push(new Array(N).fill(null));
+    var gainedTotal = 0;
+    lines.forEach(function (line, li) {
+      gainedTotal += results[li].gained;
+      line.forEach(function (p, k) {
+        var res = results[li].out[k];
+        if (!res) return;
+        if (res.val === 2048) won = true;
+        newGrid[p[0]][p[1]] = { id: nextId++, val: res.val, fresh: false, merged: res.merged };
+      });
+    });
+    score += gainedTotal;
+    grid = newGrid;
+    addTile();
+    render();
+    if (won && !over) { showWin(); return; }
+    if (isGameOver()) { over = true; showOver(); }
+  }
+
+  function isGameOver() {
+    for (var r = 0; r < N; r++) {
+      for (var c = 0; c < N; c++) {
+        if (!grid[r][c]) return false;
+        var v = grid[r][c].val;
+        if (r + 1 < N && grid[r + 1][c] && grid[r + 1][c].val === v) return false;
+        if (c + 1 < N && grid[r][c + 1] && grid[r][c + 1].val === v) return false;
+      }
+    }
+    return true;
+  }
+
+  function saveBest() {
+    if (score > best) { best = score; Store.set('g2048', best); }
+  }
+
+  function showWin() {
+    won = false; // let them keep going
+    saveBest();
+    document.getElementById('ov-title').textContent = '2048! 🏆';
+    document.getElementById('ov-stars').innerHTML = '';
+    document.getElementById('ov-text').textContent = 'You made 2048! Keep going for a higher score.';
+    document.getElementById('ov-continue').style.display = '';
+    overlay.classList.add('show');
+  }
+
+  function showOver() {
+    saveBest();
+    document.getElementById('ov-title').textContent = 'Game over';
+    document.getElementById('ov-stars').innerHTML = '';
+    document.getElementById('ov-text').textContent = 'Score: ' + score + ' · Best: ' + best;
+    document.getElementById('ov-continue').style.display = 'none';
+    overlay.classList.add('show');
+  }
+
+  // input: swipe + keys
+  var tx = 0, ty = 0;
+  boardEl.addEventListener('touchstart', function (e) {
+    tx = e.touches[0].clientX; ty = e.touches[0].clientY;
+  }, { passive: true });
+  boardEl.addEventListener('touchend', function (e) {
+    var dx = e.changedTouches[0].clientX - tx;
+    var dy = e.changedTouches[0].clientY - ty;
+    if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
+    if (Math.abs(dx) > Math.abs(dy)) move(0, dx > 0 ? 1 : -1);
+    else move(dy > 0 ? 1 : -1, 0);
+  }, { passive: true });
+  document.addEventListener('keydown', function (e) {
+    var k = e.key;
+    if (k === 'ArrowLeft') { move(0, -1); e.preventDefault(); }
+    else if (k === 'ArrowRight') { move(0, 1); e.preventDefault(); }
+    else if (k === 'ArrowUp') { move(-1, 0); e.preventDefault(); }
+    else if (k === 'ArrowDown') { move(1, 0); e.preventDefault(); }
+  });
+
+  document.getElementById('btn-new').addEventListener('click', newGame);
+  document.getElementById('ov-new').addEventListener('click', newGame);
+  document.getElementById('ov-continue').addEventListener('click', function () { overlay.classList.remove('show'); });
+
+  newGame();
+})();
+</script>
+</body>
+</html>
