@@ -52,7 +52,9 @@
   var overlay = document.getElementById('overlay');
 
   var level = Store.get('busout', { level: 1 }).level || 1;
-  var state, hints, won, busEls;
+  var state, hints, won, busEls, busy;
+
+  var BROT = { U: 0, R: 90, D: 180, L: 270 };
 
   function load() {
     var lvl = BO.generate(level);
@@ -66,6 +68,7 @@
     state = BO.normalize(state);
     hints = 0;
     won = false;
+    busy = false;
     overlay.classList.remove('show');
     renderAll();
     updateHud();
@@ -87,7 +90,8 @@
     state.queue.forEach(function (color, i) {
       var p = document.createElement('div');
       p.className = 'pax' + (i === 0 ? ' front' : '');
-      p.style.background = BO.COLOR_HEX[color];
+      p.style.setProperty('--pc', BO.COLOR_HEX[color]);
+      p.innerHTML = '<span class="head"></span><span class="torso"></span>';
       queueEl.appendChild(p);
     });
   }
@@ -98,11 +102,14 @@
       var el = document.createElement('div');
       el.className = 'bay' + (b ? ' filled' : '');
       if (b) {
-        var mb = document.createElement('div');
-        mb.className = 'minibus';
-        mb.style.background = BO.COLOR_HEX[b.color];
-        mb.innerHTML = '🚌<span class="seats">' + b.seats + ' seat' + (b.seats === 1 ? '' : 's') + '</span>';
-        el.appendChild(mb);
+        var bb = document.createElement('div');
+        bb.className = 'baybus';
+        bb.style.setProperty('--bc', BO.COLOR_HEX[b.color]);
+        var cap = b.cap || b.seats;
+        var seats = '<span class="bws2"></span><span class="bdoor"></span><span class="seats">';
+        for (var s = 0; s < cap; s++) seats += '<span class="bseat"></span>';
+        bb.innerHTML = seats + '</span>';
+        el.appendChild(bb);
       }
       baysEl.appendChild(el);
     });
@@ -116,13 +123,19 @@
     busEls = {};
     state.jam.forEach(function (bus) {
       var el = document.createElement('div');
-      el.className = 'bus';
+      el.className = 'bus cap' + bus.cap;
       el.style.left = 'calc(' + (bus.c * pctW) + '% + 3px)';
       el.style.top = 'calc(' + (bus.r * pctH) + '% + 3px)';
       el.style.width = 'calc(' + pctW + '% - 6px)';
       el.style.height = 'calc(' + pctH + '% - 6px)';
-      el.style.background = BO.COLOR_HEX[bus.color];
-      el.innerHTML = '<span class="arrow">' + BO.ARROW[bus.dir] + '</span>';
+      el.style.setProperty('--bc', BO.COLOR_HEX[bus.color]);
+      el.innerHTML =
+        '<div class="bbody" style="--brot:' + BROT[bus.dir] + 'deg">' +
+        '<span class="bws"></span><span class="brw"></span><span class="bstripe"></span>' +
+        '<span class="bw bw1"></span><span class="bw bw2"></span><span class="bw bw3"></span><span class="bw bw4"></span>' +
+        '<span class="bcnt">' + bus.cap + '</span>' +
+        '</div>' +
+        '<span class="arrow">' + BO.ARROW[bus.dir] + '</span>';
       el.addEventListener('click', function () { tapBus(bus, el); });
       jamEl.appendChild(el);
       busEls[bus.id] = el;
@@ -141,8 +154,101 @@
     });
   }
 
+  var animGen = 0; // guards async animation steps against restart/level change
+
+  /* Replay of BO.board's rules, but emitting an animation script instead:
+   * each front rider boards a matching bus with a free seat; full buses (and
+   * all buses once the queue empties) depart. */
+  function boardScript() {
+    var bays = state.bays.map(function (b) { return b ? { color: b.color, seats: b.seats, cap: b.cap || b.seats, id: b.id } : null; });
+    var q = state.queue.slice();
+    var events = [];
+    var changed = true;
+    while (changed && q.length) {
+      changed = false;
+      var front = q[0];
+      for (var i = 0; i < bays.length; i++) {
+        if (bays[i] && bays[i].color === front && bays[i].seats > 0) {
+          events.push({ type: 'board', bay: i });
+          bays[i].seats--;
+          q.shift();
+          changed = true;
+          if (bays[i].seats === 0) { events.push({ type: 'depart', bay: i }); bays[i] = null; }
+          break;
+        }
+      }
+    }
+    if (!q.length) {
+      for (var j = 0; j < bays.length; j++) {
+        if (bays[j]) { events.push({ type: 'depart', bay: j }); bays[j] = null; }
+      }
+    }
+    return { events: events, bays: bays, queue: q };
+  }
+
+  function updateHudCount(n) {
+    hud.textContent = 'Lv ' + level + ' · ' + n + ' waiting';
+  }
+
+  function playEvents(events, gen, done) {
+    var q = state.queue.slice();
+    var filled = {};
+    var ei = 0;
+
+    function step() {
+      if (gen !== animGen) return; // restarted mid-animation
+      if (ei >= events.length) { done(); return; }
+      var ev = events[ei++];
+      var bayEl = baysEl.children[ev.bay];
+      var baybus = bayEl && bayEl.querySelector('.baybus');
+
+      if (ev.type === 'board') {
+        var color = q.shift();
+        var paxEl = queueEl.querySelector('.pax');
+        if (!paxEl || !baybus) { step(); return; }
+        // walking clone from the queue to the bus door
+        var pr = paxEl.getBoundingClientRect();
+        var br = baybus.getBoundingClientRect();
+        var clone = document.createElement('div');
+        clone.className = 'pax paxwalk';
+        clone.style.setProperty('--pc', BO.COLOR_HEX[color]);
+        clone.innerHTML = '<span class="head"></span><span class="torso"></span>';
+        clone.style.left = pr.left + 'px';
+        clone.style.top = pr.top + 'px';
+        document.body.appendChild(clone);
+        void clone.offsetWidth;
+        clone.style.transform = 'translate(' + (br.left + br.width / 2 - pr.left - pr.width / 2) + 'px,' + (br.top + br.height * 0.3 - pr.top) + 'px) scale(.55)';
+        clone.style.opacity = '.25';
+        setTimeout(function () {
+          if (gen !== animGen) { clone.remove(); return; }
+          clone.remove();
+          filled[ev.bay] = (filled[ev.bay] || 0);
+          var seat = baybus.querySelectorAll('.bseat')[filled[ev.bay]];
+          if (seat) { seat.classList.add('taken'); seat.style.setProperty('--sc', BO.COLOR_HEX[color]); }
+          filled[ev.bay]++;
+          paxEl.classList.remove('front');
+          paxEl.remove();
+          var next = queueEl.querySelector('.pax');
+          if (next) next.classList.add('front');
+          updateHudCount(queueEl.querySelectorAll('.pax').length);
+          setTimeout(step, 130);
+        }, 380);
+      } else { // depart
+        if (!baybus) { step(); return; }
+        baybus.classList.add('departing');
+        setTimeout(function () {
+          if (gen !== animGen) return;
+          baybus.remove();
+          bayEl.classList.remove('filled');
+          setTimeout(step, 90);
+        }, 520);
+      }
+    }
+    step();
+  }
+
   function tapBus(bus, el) {
-    if (won) return;
+    if (won || busy) return;
     if (!BO.busFree(bus, state.jam, state.rows, state.cols)) {
       var d = BO.DIRS[bus.dir];
       el.style.setProperty('--bx', (d[1] * 5) + 'px');
@@ -154,11 +260,33 @@
     }
     var res = BO.dispatchRaw(state, bus.id);
     if (!res) { showToast('Stations are full!'); return; }
-    state = BO.normalize({ jam: res.jam, bays: res.bays, queue: state.queue, rows: state.rows, cols: state.cols });
-    renderAll();
-    updateHud();
-    if (BO.isWon(state)) win();
-    else if (BO.isDead(state)) dead();
+    var bayIdx = -1;
+    for (var i = 0; i < res.bays.length; i++) if (res.bays[i] && !state.bays[i]) { bayIdx = i; break; }
+
+    busy = true;
+    var gen = ++animGen;
+    el.classList.add('leaving'); // bus drives out of the jam
+    setTimeout(function () {
+      if (gen !== animGen) return;
+      state = { jam: res.jam, bays: res.bays, queue: state.queue, rows: state.rows, cols: state.cols };
+      renderJam();
+      renderBays();
+      var baybus = baysEl.children[bayIdx] && baysEl.children[bayIdx].querySelector('.baybus');
+      if (baybus) baybus.classList.add('arriving'); // ...and pulls into the station
+      setTimeout(function () {
+        if (gen !== animGen) return;
+        var script = boardScript();
+        playEvents(script.events, gen, function () {
+          if (gen !== animGen) return;
+          state = { jam: state.jam, bays: script.bays, queue: script.queue, rows: state.rows, cols: state.cols };
+          busy = false;
+          renderAll();
+          updateHud();
+          if (BO.isWon(state)) win();
+          else if (BO.isDead(state)) dead();
+        });
+      }, 540);
+    }, 210);
   }
 
   function stars() { return hints === 0 ? 3 : hints === 1 ? 2 : 1; }
@@ -183,7 +311,7 @@
   }
 
   document.getElementById('btn-hint').addEventListener('click', function () {
-    if (won) return;
+    if (won || busy) return;
     hints++;
     var free = BO.freeBuses(state.jam, state.rows, state.cols);
     if (!free.length) { showToast('No free bus right now'); return; }

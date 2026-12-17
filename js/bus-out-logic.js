@@ -67,7 +67,7 @@
   /* Forced auto-boarding: front riders board matching parked buses with free
    * seats; full buses depart. When the queue empties, leftover buses leave. */
   function board(state) {
-    var bays = state.bays.map(function (b) { return b ? { color: b.color, seats: b.seats, id: b.id } : null; });
+    var bays = state.bays.map(function (b) { return b ? { color: b.color, seats: b.seats, cap: b.cap, id: b.id } : null; });
     var queue = state.queue.slice();
     var boarded = 0;
     while (queue.length) {
@@ -99,7 +99,7 @@
     var bayIdx = emptyBayIndex(state.bays);
     if (bayIdx === -1) return null;
     var bays = state.bays.slice();
-    bays[bayIdx] = { color: bus.color, seats: bus.cap, id: bus.id };
+    bays[bayIdx] = { color: bus.color, seats: bus.cap, cap: bus.cap, id: bus.id };
     var jam = state.jam.filter(function (b) { return b.id !== busId; });
     return { jam: jam, bays: bays };
   }
@@ -200,7 +200,7 @@
       var bayIdx = -1;
       for (var k = 0; k < bays.length; k++) if (bays[k] === null) { bayIdx = k; break; }
       if (bayIdx === -1) return null; // bays full — retry a different mix
-      bays[bayIdx] = { color: bus.color, seats: bus.cap, id: bus.id };
+      bays[bayIdx] = { color: bus.color, seats: bus.cap, cap: bus.cap, id: bus.id };
       order.push(bus.id);
     }
     return order;
