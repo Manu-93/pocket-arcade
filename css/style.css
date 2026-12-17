@@ -113,19 +113,57 @@ body.hub { display: flex; flex-direction: column; align-items: center; padding: 
 .overlay .btn { margin: 4px; }
 
 /* ---------- Parking Jam ---------- */
-.lot { position: relative; background: var(--bg2); border: 1px solid var(--line); border-radius: var(--radius); touch-action: none; }
+.lot { position: relative; background: var(--bg2); border: 1px solid var(--line); border-radius: var(--radius); touch-action: none; overflow: hidden; }
 .lot .cellmark { position: absolute; border: 1px dashed #262b40; border-radius: 6px; }
 .car {
   position: absolute;
-  border-radius: 8px;
-  display: grid; place-items: center;
+  z-index: 2;
   cursor: pointer;
-  box-shadow: inset 0 -3px 0 #0003;
-  transition: left .18s, top .18s;
+  -webkit-tap-highlight-color: transparent;
 }
-.car .arrow { opacity: .9; font-size: 12px; color: #ffffffd9; pointer-events: none; }
+.car.new { animation: carin .45s cubic-bezier(.25, .8, .35, 1) backwards; }
+/* top-down car sprite — faces "up" by default, rotated via --rot */
+.carbody {
+  position: absolute; inset: 0;
+  transform: rotate(var(--rot, 0deg));
+}
+.car .shell {
+  position: absolute; left: 19%; right: 19%; top: 6%; bottom: 6%;
+  border-radius: 46% 46% 40% 40% / 30% 30% 36% 36%;
+  background: var(--cc, #888);
+  box-shadow: 0 4px 8px #0006, inset 0 2px 3px #ffffff40, inset 0 -3px 5px #00000045;
+}
+.car .shell::after {
+  content: ""; position: absolute; left: 12%; right: 55%; top: 6%; bottom: 22%;
+  border-radius: 50%;
+  background: linear-gradient(120deg, #ffffff30, #ffffff00);
+}
+.car .cab { position: absolute; left: 26%; right: 26%; top: 30%; bottom: 24%; border-radius: 42% / 38%; background: #00000030; }
+.car .ws { position: absolute; left: 10%; right: 10%; top: 8%; height: 30%; border-radius: 45% / 65%; background: linear-gradient(180deg, #cfe8ff90, #a8d4ff50); }
+.car .rw { position: absolute; left: 12%; right: 12%; bottom: 8%; height: 22%; border-radius: 45% / 65%; background: #9fc8ee45; }
+.car .w { position: absolute; width: 11%; height: 16%; background: #151824; border-radius: 3px; }
+.car .w1 { left: 10%; top: 15%; }
+.car .w2 { right: 10%; top: 15%; }
+.car .w3 { left: 10%; bottom: 15%; }
+.car .w4 { right: 10%; bottom: 15%; }
+.car .hl { position: absolute; top: 8%; width: 13%; height: 5.5%; border-radius: 45%; background: #fff6cf; box-shadow: 0 0 5px #fff3bfa8; }
+.car .h1 { left: 25%; }
+.car .h2 { right: 25%; }
+.car .tl { position: absolute; bottom: 8%; width: 13%; height: 5.5%; border-radius: 45%; background: #ff5f5f; box-shadow: 0 0 4px #ff5f5f90; }
+.car .t1 { left: 25%; }
+.car .t2 { right: 25%; }
+/* drive into the spot on level load (from the edge behind its nose, per --ix/--iy) */
+@keyframes carin {
+  from { opacity: 0; translate: calc(var(--ix, 0) * 1%) calc(var(--iy, 0) * 1%); }
+  to { opacity: 1; translate: 0 0; }
+}
 .car.bumping { animation: bump .3s; }
 .car.hinted { outline: 3px solid var(--gold); outline-offset: 1px; }
+.car.hinted .carbody { animation: rev .28s ease-in-out 4; }
+@keyframes rev {
+  0%, 100% { transform: rotate(var(--rot, 0deg)); }
+  50% { transform: rotate(var(--rot, 0deg)) translate(0, -4%) scale(1.03); }
+}
 @keyframes bump {
   0%, 100% { translate: 0 0; }
   40% { translate: var(--bx, 0) var(--by, 0); }

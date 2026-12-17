@@ -45,6 +45,9 @@
   var hud = document.getElementById('hud');
   var overlay = document.getElementById('overlay');
   var PALETTE = ['#ff6b6b', '#4d96ff', '#5eeb8c', '#ffe66d', '#a78bfa', '#ff9f68', '#68d8ff', '#f47fb3'];
+  var ROT = { U: '0deg', R: '90deg', D: '180deg', L: '270deg' };
+  // where each car drives in from (percent of its own size), so it noses into its spot
+  var DRIVE_IN = { U: [0, 130], D: [0, -130], L: [130, 0], R: [-130, 0] };
 
   var level = Store.get('parking', { level: 1 }).level || 1;
   var cars, size, hints, els, won;
@@ -84,19 +87,31 @@
       }
     }
     els = {};
-    cars.forEach(function (car) { lot.appendChild(carEl(car)); });
+    cars.forEach(function (car, i) { lot.appendChild(carEl(car, i)); });
   }
 
-  function carEl(car) {
+  function carEl(car, idx) {
     var pct = 100 / size;
     var el = document.createElement('div');
-    el.className = 'car';
+    el.className = 'car new';
     el.style.left = 'calc(' + (car.c * pct) + '% + 4px)';
     el.style.top = 'calc(' + (car.r * pct) + '% + 4px)';
     el.style.width = 'calc(' + pct + '% - 8px)';
     el.style.height = 'calc(' + pct + '% - 8px)';
-    el.style.background = carColor(car);
-    el.innerHTML = '<span class="arrow">' + PJ.ARROW[car.dir] + '</span>';
+    el.style.setProperty('--cc', carColor(car));
+    el.style.setProperty('--rot', ROT[car.dir]);
+    el.style.setProperty('--ix', DRIVE_IN[car.dir][0]);
+    el.style.setProperty('--iy', DRIVE_IN[car.dir][1]);
+    el.style.animationDelay = (idx * 45) + 'ms';
+    setTimeout(function () { el.classList.remove('new'); }, 550 + idx * 45);
+    el.innerHTML =
+      '<div class="carbody">' +
+        '<i class="w w1"></i><i class="w w2"></i><i class="w w3"></i><i class="w w4"></i>' +
+        '<div class="shell"></div>' +
+        '<div class="cab"><i class="ws"></i><i class="rw"></i></div>' +
+        '<i class="hl h1"></i><i class="hl h2"></i>' +
+        '<i class="tl t1"></i><i class="tl t2"></i>' +
+      '</div>';
     el.addEventListener('click', function () { tap(car, el); });
     els[car.id] = el;
     return el;
@@ -120,14 +135,17 @@
       el.classList.remove('bumping');
       void el.offsetWidth;
       el.classList.add('bumping');
+      setTimeout(function () { el.classList.remove('bumping'); }, 350);
       return;
     }
     // drive out
     cars = cars.filter(function (c) { return c.id !== car.id; });
-    el.style.transition = 'transform .28s ease-in, opacity .28s';
-    el.style.transform = 'translate(' + (d[1] * (size + 2) * 100) + '%,' + (d[0] * (size + 2) * 100) + '%)';
-    el.style.opacity = '0';
-    setTimeout(function () { el.remove(); }, 300);
+    el.style.transition = 'transform .34s cubic-bezier(.5,0,.9,.4), opacity .3s ease-in .06s';
+    requestAnimationFrame(function () {
+      el.style.transform = 'translate(' + (d[1] * (size + 2) * 100) + '%,' + (d[0] * (size + 2) * 100) + '%) scale(.9)';
+      el.style.opacity = '0';
+    });
+    setTimeout(function () { el.remove(); }, 400);
     updateHud();
     if (!cars.length) win();
   }
