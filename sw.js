@@ -1,5 +1,7 @@
-/* Pocket Arcade service worker — cache-first so the games work fully offline. */
-var CACHE = 'pocket-arcade-v5';
+/* Pocket Arcade service worker — network-first so updates always land when
+   online; cache fallback keeps the games working fully offline.
+   Bump CACHE whenever shipped files change (precaches the fresh copy). */
+var CACHE = 'pocket-arcade-v6';
 var ASSETS = [
   './',
   './index.html',
@@ -39,15 +41,22 @@ self.addEventListener('activate', function (event) {
 self.addEventListener('fetch', function (event) {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    caches.match(event.request).then(function (cached) {
-      if (cached) return cached;
-      return fetch(event.request).then(function (response) {
-        if (response.ok && new URL(event.request.url).origin === self.location.origin) {
-          var copy = response.clone();
-          caches.open(CACHE).then(function (cache) { cache.put(event.request, copy); });
+    fetch(event.request).then(function (response) {
+      // Fresh copy: keep the offline cache updated too.
+      if (response.ok && new URL(event.request.url).origin === self.location.origin) {
+        var copy = response.clone();
+        caches.open(CACHE).then(function (cache) { cache.put(event.request, copy); });
+      }
+      return response;
+    }).catch(function () {
+      // Offline: fall back to whatever we cached last time.
+      return caches.match(event.request).then(function (cached) {
+        if (cached) return cached;
+        if (event.request.mode === 'navigate') {
+          return caches.match(new URL('index.html', self.location).href);
         }
-        return response;
-      }).catch(function () { return cached; });
+        return cached;
+      });
     })
   );
 });
