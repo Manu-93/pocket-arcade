@@ -86,19 +86,22 @@
   }
 
   function renderQueue() {
-    queueEl.innerHTML = '<div class="qlabel">Waiting (' + state.queue.length + ')</div>';
+    queueEl.innerHTML = '<div class="qlabel">Waiting (' + state.queue.length + ') · boards in number order</div>';
     state.queue.forEach(function (color, i) {
       var p = document.createElement('div');
       p.className = 'pax' + (i === 0 ? ' front' : '');
       p.style.setProperty('--pc', BO.COLOR_HEX[color]);
-      p.innerHTML = '<span class="head"></span><span class="torso"></span>';
+      p.innerHTML = '<span class="arm a1"></span><span class="arm a2"></span>' +
+        '<span class="leg l1"></span><span class="leg l2"></span>' +
+        '<span class="torso"></span><span class="head"></span>' +
+        '<span class="num">' + (i + 1) + '</span>';
       queueEl.appendChild(p);
     });
   }
 
   function renderBays() {
     baysEl.innerHTML = '';
-    state.bays.forEach(function (b) {
+    state.bays.forEach(function (b, bi) {
       var el = document.createElement('div');
       el.className = 'bay' + (b ? ' filled' : '');
       if (b) {
@@ -106,11 +109,17 @@
         bb.className = 'baybus';
         bb.style.setProperty('--bc', BO.COLOR_HEX[b.color]);
         var cap = b.cap || b.seats;
-        var seats = '<span class="bws2"></span><span class="bdoor"></span><span class="seats">';
+        var seats = '<span class="bws2"></span><span class="bdoor"></span>' +
+          '<span class="bwh w1"></span><span class="bwh w2"></span><span class="bwh w3"></span><span class="bwh w4"></span>' +
+          '<span class="seats">';
         for (var s = 0; s < cap; s++) seats += '<span class="bseat"></span>';
         bb.innerHTML = seats + '</span>';
         el.appendChild(bb);
       }
+      var num = document.createElement('span');
+      num.className = 'baynum';
+      num.textContent = 'Bay ' + (bi + 1);
+      el.appendChild(num);
       baysEl.appendChild(el);
     });
   }
@@ -120,6 +129,18 @@
     var pctW = 100 / state.cols, pctH = 100 / state.rows;
     jamEl.style.width = 'min(92vw, 440px)';
     jamEl.style.aspectRatio = state.cols + '/' + state.rows;
+    // painted stall markings — the waiting area reads as a crowded parking lot
+    for (var r = 0; r < state.rows; r++) {
+      for (var c = 0; c < state.cols; c++) {
+        var cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.style.left = 'calc(' + (c * pctW) + '% + 2px)';
+        cell.style.top = 'calc(' + (r * pctH) + '% + 2px)';
+        cell.style.width = 'calc(' + pctW + '% - 4px)';
+        cell.style.height = 'calc(' + pctH + '% - 4px)';
+        jamEl.appendChild(cell);
+      }
+    }
     busEls = {};
     state.jam.forEach(function (bus) {
       var el = document.createElement('div');
@@ -132,6 +153,7 @@
       el.innerHTML =
         '<div class="bbody" style="--brot:' + BROT[bus.dir] + 'deg">' +
         '<span class="bws"></span><span class="brw"></span><span class="bstripe"></span>' +
+        '<span class="bside s1"></span><span class="bside s2"></span>' +
         '<span class="bw bw1"></span><span class="bw bw2"></span><span class="bw bw3"></span><span class="bw bw4"></span>' +
         '<span class="bcnt">' + bus.cap + '</span>' +
         '</div>' +
@@ -212,7 +234,9 @@
         var clone = document.createElement('div');
         clone.className = 'pax paxwalk';
         clone.style.setProperty('--pc', BO.COLOR_HEX[color]);
-        clone.innerHTML = '<span class="head"></span><span class="torso"></span>';
+        clone.innerHTML = '<span class="arm a1"></span><span class="arm a2"></span>' +
+          '<span class="leg l1"></span><span class="leg l2"></span>' +
+          '<span class="torso"></span><span class="head"></span>';
         clone.style.left = pr.left + 'px';
         clone.style.top = pr.top + 'px';
         document.body.appendChild(clone);
