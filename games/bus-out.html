@@ -34,11 +34,13 @@
     <h3 id="ov-title"></h3>
     <div class="stars" id="ov-stars"></div>
     <p id="ov-text"></p>
+    <div class="ov-story" id="ov-story"></div>
     <button class="btn primary" id="ov-next">Next level ▸</button>
     <button class="btn" id="ov-replay">Replay</button>
   </div>
 </div>
 <script src="../js/common.js"></script>
+<script src="../js/story.js"></script>
 <script src="../js/bus-out-logic.js"></script>
 <script>
 (function () {
@@ -55,6 +57,50 @@
   var state, hints, won, busEls, busy;
 
   var BROT = { U: 0, R: 90, D: 180, L: 270 };
+
+  // --- crowd variety: deterministic skin/hair per (color, queue index) ---
+  var SKINS = ['#ffd9b8', '#f2b98e', '#c98a5e', '#8d5a3a'];
+  var HAIRC = ['#2e2420', '#4a3222', '#7a4a2a', '#c9a24a', '#1a1a1e'];
+  function paxLook(color, i) {
+    var s = color + '#' + i, h = 0;
+    for (var k = 0; k < s.length; k++) h = (h * 31 + s.charCodeAt(k)) >>> 0;
+    return {
+      skin: SKINS[h % SKINS.length],
+      hc: HAIRC[(h >>> 3) % HAIRC.length],
+      hair: 'hs' + (1 + ((h >>> 6) % 3))
+    };
+  }
+  function paxMarkup(color, i, withNum) {
+    var look = paxLook(color, i);
+    return '<span class="hair ' + look.hair + '"></span>' +
+      '<span class="arm a1"></span><span class="arm a2"></span>' +
+      '<span class="leg l1"></span><span class="leg l2"></span>' +
+      '<span class="torso"></span><span class="head"></span>' +
+      (withNum ? '<span class="num">' + (i + 1) + '</span>' : '');
+  }
+  function paxVars(el, color, i) {
+    var look = paxLook(color, i);
+    el.style.setProperty('--skin', look.skin);
+    el.style.setProperty('--hc', look.hc);
+  }
+  // exhaust smoke puffs inside a positioned host (percent coords)
+  function puffSmoke(host, xPct, yPct) {
+    var s = document.createElement('div');
+    s.className = 'smoke';
+    s.style.left = xPct + '%';
+    s.style.top = yPct + '%';
+    for (var i = 0; i < 3; i++) {
+      var p = document.createElement('i');
+      var sz = 5 + Math.round(Math.random() * 4);
+      p.style.width = sz + 'px';
+      p.style.height = sz + 'px';
+      p.style.left = (i * 5 - 5) + 'px';
+      p.style.animationDelay = (i * 90) + 'ms';
+      s.appendChild(p);
+    }
+    host.appendChild(s);
+    setTimeout(function () { s.remove(); }, 950);
+  }
 
   function load() {
     var lvl = BO.generate(level);
@@ -91,10 +137,8 @@
       var p = document.createElement('div');
       p.className = 'pax' + (i === 0 ? ' front' : '');
       p.style.setProperty('--pc', BO.COLOR_HEX[color]);
-      p.innerHTML = '<span class="arm a1"></span><span class="arm a2"></span>' +
-        '<span class="leg l1"></span><span class="leg l2"></span>' +
-        '<span class="torso"></span><span class="head"></span>' +
-        '<span class="num">' + (i + 1) + '</span>';
+      paxVars(p, color, i);
+      p.innerHTML = paxMarkup(color, i, true);
       queueEl.appendChild(p);
     });
   }
@@ -110,6 +154,9 @@
         bb.style.setProperty('--bc', BO.COLOR_HEX[b.color]);
         var cap = b.cap || b.seats;
         var seats = '<span class="bws2"></span><span class="bdoor"></span>' +
+          '<span class="bhl h1"></span><span class="bhl h2"></span>' +
+          '<span class="btl t1"></span><span class="btl t2"></span>' +
+          '<span class="broof"></span>' +
           '<span class="bwh w1"></span><span class="bwh w2"></span><span class="bwh w3"></span><span class="bwh w4"></span>' +
           '<span class="seats">';
         for (var s = 0; s < cap; s++) seats += '<span class="bseat"></span>';
@@ -153,6 +200,9 @@
       el.innerHTML =
         '<div class="bbody" style="--brot:' + BROT[bus.dir] + 'deg">' +
         '<span class="bws"></span><span class="brw"></span><span class="bstripe"></span>' +
+        '<span class="bdest"></span><span class="broof"></span>' +
+        '<span class="bhl h1"></span><span class="bhl h2"></span>' +
+        '<span class="btl t1"></span><span class="btl t2"></span>' +
         '<span class="bside s1"></span><span class="bside s2"></span>' +
         '<span class="bw bw1"></span><span class="bw bw2"></span><span class="bw bw3"></span><span class="bw bw4"></span>' +
         '<span class="bcnt">' + bus.cap + '</span>' +
@@ -231,12 +281,10 @@
         // walking clone from the queue to the bus door
         var pr = paxEl.getBoundingClientRect();
         var br = baybus.getBoundingClientRect();
-        var clone = document.createElement('div');
+        var clone = paxEl.cloneNode(true); // keeps skin/hair/shirt of the actual rider
         clone.className = 'pax paxwalk';
-        clone.style.setProperty('--pc', BO.COLOR_HEX[color]);
-        clone.innerHTML = '<span class="arm a1"></span><span class="arm a2"></span>' +
-          '<span class="leg l1"></span><span class="leg l2"></span>' +
-          '<span class="torso"></span><span class="head"></span>';
+        var numEl = clone.querySelector('.num');
+        if (numEl) numEl.remove();
         clone.style.left = pr.left + 'px';
         clone.style.top = pr.top + 'px';
         document.body.appendChild(clone);
@@ -259,6 +307,7 @@
         }, 380);
       } else { // depart
         if (!baybus) { step(); return; }
+        puffSmoke(bayEl, 50, 86); // exhaust as the bus pulls away
         baybus.classList.add('departing');
         setTimeout(function () {
           if (gen !== animGen) return;
@@ -290,6 +339,7 @@
     busy = true;
     var gen = ++animGen;
     el.classList.add('leaving'); // bus drives out of the jam
+    puffSmoke(jamEl, (bus.c + 0.5) * (100 / state.cols), (bus.r + 0.9) * (100 / state.rows));
     setTimeout(function () {
       if (gen !== animGen) return;
       state = { jam: res.jam, bays: res.bays, queue: state.queue, rows: state.rows, cols: state.cols };
@@ -321,6 +371,11 @@
     document.getElementById('ov-title').textContent = 'Everyone home! 🎉';
     document.getElementById('ov-stars').innerHTML = starsHtml(s);
     document.getElementById('ov-text').textContent = s === 3 ? 'Perfect — no hints needed.' : 'Hints used: ' + hints + '. Try for three stars!';
+    var beat = Story.beat('busout', level);
+    var storyEl = document.getElementById('ov-story');
+    storyEl.innerHTML = beat
+      ? '<b>' + beat.title + '</b>' + beat.text
+      : Story.flavor('busout');
     var saved = Store.get('busout', { level: 1 });
     if (level + 1 > (saved.level || 1)) Store.set('busout', { level: level + 1 });
     overlay.classList.add('show');
@@ -330,6 +385,7 @@
     document.getElementById('ov-title').textContent = 'Dead end 😵';
     document.getElementById('ov-stars').innerHTML = '';
     document.getElementById('ov-text').textContent = 'No bus can move and no one can board. Restart and try another order.';
+    document.getElementById('ov-story').innerHTML = Story.flavor('busout');
     document.getElementById('ov-next').style.display = 'none';
     overlay.classList.add('show');
   }
@@ -357,6 +413,7 @@
     load();
   });
 
+  Story.intro('busout');
   load();
 })();
 </script>

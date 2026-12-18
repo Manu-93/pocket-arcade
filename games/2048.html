@@ -34,11 +34,13 @@
     <h3 id="ov-title"></h3>
     <div class="stars" id="ov-stars"></div>
     <p id="ov-text"></p>
+    <div class="ov-story" id="ov-story"></div>
     <button class="btn primary" id="ov-continue">Keep going</button>
     <button class="btn" id="ov-new">New game</button>
   </div>
 </div>
 <script src="../js/common.js"></script>
+<script src="../js/story.js"></script>
 <script>
 (function () {
   'use strict';
@@ -186,6 +188,8 @@
     grid = newGrid;
     addTile();
     render();
+    var sb = Story.scoreBeat(score);
+    if (sb) showToast('📖 ' + sb.title + ' — ' + sb.text, 3600);
     if (won && !over) { showWin(); return; }
     if (isGameOver()) { over = true; showOver(); }
   }
@@ -212,6 +216,7 @@
     document.getElementById('ov-title').textContent = '2048! 🏆';
     document.getElementById('ov-stars').innerHTML = '';
     document.getElementById('ov-text').textContent = 'You made 2048! Keep going for a higher score.';
+    document.getElementById('ov-story').innerHTML = Story.flavor('g2048');
     document.getElementById('ov-continue').style.display = '';
     overlay.classList.add('show');
   }
@@ -221,6 +226,7 @@
     document.getElementById('ov-title').textContent = 'Game over';
     document.getElementById('ov-stars').innerHTML = '';
     document.getElementById('ov-text').textContent = 'Score: ' + score + ' · Best: ' + best;
+    document.getElementById('ov-story').innerHTML = Story.flavor('g2048');
     document.getElementById('ov-continue').style.display = 'none';
     overlay.classList.add('show');
   }
@@ -249,6 +255,7 @@
   document.getElementById('ov-new').addEventListener('click', newGame);
   document.getElementById('ov-continue').addEventListener('click', function () { overlay.classList.remove('show'); });
 
+  Story.intro('g2048');
   newGame();
 })();
 </script>

@@ -31,11 +31,13 @@
     <h3 id="ov-title"></h3>
     <div class="stars" id="ov-stars"></div>
     <p id="ov-text"></p>
+    <div class="ov-story" id="ov-story"></div>
     <button class="btn primary" id="ov-next">Next level ▸</button>
     <button class="btn" id="ov-replay">Replay</button>
   </div>
 </div>
 <script src="../js/common.js"></script>
+<script src="../js/story.js"></script>
 <script src="../js/parking-jam-logic.js"></script>
 <script>
 (function () {
@@ -53,6 +55,25 @@
   var cars, size, hints, els, won;
 
   function carColor(car) { return PALETTE[(car.id * 5 + car.r * 3 + car.c) % PALETTE.length]; }
+
+  // exhaust smoke puffs inside the lot (percent coords)
+  function puffSmoke(host, xPct, yPct) {
+    var s = document.createElement('div');
+    s.className = 'smoke';
+    s.style.left = xPct + '%';
+    s.style.top = yPct + '%';
+    for (var i = 0; i < 3; i++) {
+      var p = document.createElement('i');
+      var sz = 5 + Math.round(Math.random() * 4);
+      p.style.width = sz + 'px';
+      p.style.height = sz + 'px';
+      p.style.left = (i * 5 - 5) + 'px';
+      p.style.animationDelay = (i * 90) + 'ms';
+      s.appendChild(p);
+    }
+    host.appendChild(s);
+    setTimeout(function () { s.remove(); }, 950);
+  }
 
   function load() {
     var lvl = PJ.generate(level);
@@ -72,7 +93,7 @@
   function render() {
     lot.innerHTML = '';
     var pct = 100 / size;
-    lot.style.width = 'min(92vw, 440px)';
+    lot.style.width = 'min(94vw, 470px)';
     lot.style.aspectRatio = '1';
     // cell marks
     for (var r = 0; r < size; r++) {
@@ -141,6 +162,8 @@
     }
     // drive out
     cars = cars.filter(function (c) { return c.id !== car.id; });
+    var pct = 100 / size;
+    puffSmoke(lot, (car.c + 0.5 - d[1] * 0.55) * pct, (car.r + 0.5 - d[0] * 0.55) * pct);
     el.style.transition = 'transform .34s cubic-bezier(.5,0,.9,.4), opacity .3s ease-in .06s';
     requestAnimationFrame(function () {
       el.style.transform = 'translate(' + (d[1] * (size + 2) * 100) + '%,' + (d[0] * (size + 2) * 100) + '%) scale(.9)';
@@ -159,6 +182,10 @@
     document.getElementById('ov-title').textContent = 'Lot cleared! 🎉';
     document.getElementById('ov-stars').innerHTML = starsHtml(s);
     document.getElementById('ov-text').textContent = s === 3 ? 'Perfect — no hints needed.' : 'Hints used: ' + hints + '. Try for three stars!';
+    var beat = Story.beat('parking', level);
+    document.getElementById('ov-story').innerHTML = beat
+      ? '<b>' + beat.title + '</b>' + beat.text
+      : Story.flavor('parking');
     var saved = Store.get('parking', { level: 1 });
     if (level + 1 > (saved.level || 1)) Store.set('parking', { level: level + 1 });
     overlay.classList.add('show');
@@ -179,6 +206,7 @@
   document.getElementById('ov-next').addEventListener('click', function () { level++; load(); });
   document.getElementById('ov-replay').addEventListener('click', load);
 
+  Story.intro('parking');
   load();
 })();
 </script>

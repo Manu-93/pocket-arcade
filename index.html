@@ -17,6 +17,7 @@
 <header>
   <h1>🕹️ Pocket Arcade</h1>
   <p class="tag">Four tiny puzzle games. No ads, no trackers, works offline.</p>
+  <button class="btn story-btn" id="btn-story">📖 The story of Sunny City</button>
 </header>
 <main id="game-grid">
   <a class="card" href="games/parking-jam.html">
@@ -46,6 +47,7 @@
 </main>
 <footer>Installed from the web — no app store, no ads, ever.</footer>
 <script src="js/common.js"></script>
+<script src="js/story.js"></script>
 <script>
 (function () {
   var badges = {
@@ -58,6 +60,10 @@
     var fn = badges[el.getAttribute('data-progress')];
     if (fn) el.textContent = fn();
   });
+  // Story button + first-visit city intro (only if no game has been played yet)
+  document.getElementById('btn-story').addEventListener('click', function () { Story.city(); });
+  var fresh = !Story.started('parking') && !Story.started('busout') && !Story.started('lights') && !Store.get('g2048', 0);
+  if (fresh) setTimeout(function () { Story.city(); }, 600);
 })();
 </script>
 </body>

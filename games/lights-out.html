@@ -30,11 +30,13 @@
     <h3 id="ov-title"></h3>
     <div class="stars" id="ov-stars"></div>
     <p id="ov-text"></p>
+    <div class="ov-story" id="ov-story"></div>
     <button class="btn primary" id="ov-next">Next level ▸</button>
     <button class="btn" id="ov-replay">Replay</button>
   </div>
 </div>
 <script src="../js/common.js"></script>
+<script src="../js/story.js"></script>
 <script>
 (function () {
   'use strict';
@@ -116,6 +118,10 @@
     document.getElementById('ov-title').textContent = 'All out! 💡';
     document.getElementById('ov-stars').innerHTML = starsHtml(s);
     document.getElementById('ov-text').textContent = 'Taps: ' + taps + ' · Par: ' + par + (s === 3 ? ' — perfect!' : '');
+    var beat = Story.beat('lights', level);
+    document.getElementById('ov-story').innerHTML = beat
+      ? '<b>' + beat.title + '</b>' + beat.text
+      : Story.flavor('lights');
     var saved = Store.get('lights', { level: 1 });
     if (level + 1 > (saved.level || 1)) Store.set('lights', { level: level + 1 });
     overlay.classList.add('show');
@@ -125,6 +131,7 @@
   document.getElementById('ov-replay').addEventListener('click', load);
   document.getElementById('ov-next').addEventListener('click', function () { level++; load(); });
 
+  Story.intro('lights');
   load();
 })();
 </script>

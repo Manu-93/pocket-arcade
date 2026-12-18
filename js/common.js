@@ -1,5 +1,5 @@
 /* Shared helpers: persistent storage (localStorage), stars, toast, service worker. */
-window.PA_VERSION = 'v10';
+window.PA_VERSION = 'v11';
 
 /* Version marker: appended to the hub footer, or a subtle fixed chip on pages
  * without one — so it's always visible which build is running. Keep in sync
@@ -43,7 +43,7 @@ window.starsHtml = function (n, total) {
   return out;
 };
 
-window.showToast = function (msg) {
+window.showToast = function (msg, ms) {
   var el = document.querySelector('.toast');
   if (!el) {
     el = document.createElement('div');
@@ -53,7 +53,7 @@ window.showToast = function (msg) {
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(el._t);
-  el._t = setTimeout(function () { el.classList.remove('show'); }, 1600);
+  el._t = setTimeout(function () { el.classList.remove('show'); }, ms || 1600);
 };
 
 (function registerSW() {
