@@ -45,6 +45,7 @@
 <script src="../js/toons.js"></script>
 <script src="../js/toon-audio.js"></script>
 <script src="../js/juice.js"></script>
+<script src="../js/sfx.js"></script>
 <script src="../js/bus-out-logic.js"></script>
 <script>
 (function () {
@@ -123,6 +124,7 @@
     renderAll();
     updateHud();
     PA.banner('Level ' + level);
+    SFX.whoosh();
   }
 
   function updateHud() {
@@ -336,15 +338,17 @@
       el.classList.remove('bumping');
       void el.offsetWidth;
       el.classList.add('bumping');
+      SFX.thud();
       return;
     }
     var res = BO.dispatchRaw(state, bus.id);
-    if (!res) { showToast('Stations are full!'); return; }
+    if (!res) { showToast('Stations are full!'); SFX.thud(); return; }
     var bayIdx = -1;
     for (var i = 0; i < res.bays.length; i++) if (res.bays[i] && !state.bays[i]) { bayIdx = i; break; }
 
     busy = true;
     var gen = ++animGen;
+    SFX.rev();
     el.classList.add('leaving'); // bus drives out of the jam
     puffSmoke(jamEl, (bus.c + 0.5) * (100 / state.cols), (bus.r + 0.9) * (100 / state.rows));
     setTimeout(function () {
@@ -387,6 +391,7 @@
     if (level + 1 > (saved.level || 1)) Store.set('busout', { level: level + 1 });
     overlay.classList.add('show');
     PA.celebrate();
+    SFX.win();
   }
 
   function dead() {
@@ -396,6 +401,7 @@
     document.getElementById('ov-story').innerHTML = Story.flavor('busout');
     document.getElementById('ov-next').style.display = 'none';
     overlay.classList.add('show');
+    SFX.lose();
   }
 
   document.getElementById('btn-hint').addEventListener('click', function () {

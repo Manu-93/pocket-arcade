@@ -41,6 +41,7 @@
 <script src="../js/toons.js"></script>
 <script src="../js/toon-audio.js"></script>
 <script src="../js/juice.js"></script>
+<script src="../js/sfx.js"></script>
 <script>
 (function () {
   'use strict';
@@ -102,6 +103,7 @@
     buildBoard();
     updateHud();
     PA.banner('Level ' + level);
+    SFX.whoosh();
   }
 
   function updateHud() {
@@ -138,6 +140,7 @@
 
   function tap(s) {
     if (won) return;
+    SFX.tap();
     toggleAt(s);
     taps++;
     flipWave(s);
@@ -173,9 +176,14 @@
         ? '<b>' + beat.title + '</b>' + beat.text
         : Story.flavor('lights');
       var saved = Store.get('lights', { level: 1 });
-      if (level + 1 > (saved.level || 1)) Store.set('lights', { level: level + 1 });
+      var streak = s2 === 3 ? (saved.streak || 0) + 1 : 0;
+      Store.set('lights', { level: Math.max(level + 1, saved.level || 1), streak: streak });
       overlay.classList.add('show');
       PA.celebrate();
+      SFX.win();
+      // Star dings, timed to the CSS star pop delays.
+      for (var si = 0; si < s2; si++) setTimeout(function (k) { return function () { SFX.star(k); }; }(si), si * 130);
+      if (streak >= 3) setTimeout(function () { PA.banner('🔥 Perfect streak x' + streak); }, 900);
     }, N * 2 * 55 + 380);
   }
 

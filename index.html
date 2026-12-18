@@ -15,10 +15,12 @@
 <link rel="stylesheet" href="css/toons.css">
 </head>
 <body class="hub">
+<div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>
 <header>
   <h1>🕹️ Pocket Arcade</h1>
   <p class="tag">Four tiny puzzle games. No ads, no trackers, works offline.</p>
   <button class="btn story-btn" id="btn-story">📖 The story of Sunny City</button>
+  <button class="sfx-btn" id="btn-sfx" aria-pressed="true">🔊 Sound on</button>
 </header>
 <main id="game-grid">
   <a class="card" href="games/parking-jam.html" style="--tint:#ff6b6b">
@@ -48,11 +50,21 @@
 </main>
 <footer>Installed from the web — no app store, no ads, ever.</footer>
 <script src="js/common.js"></script>
+<script src="js/sfx.js"></script>
 <script src="js/story.js"></script>
 <script src="js/toons.js"></script>
 <script src="js/toon-audio.js"></script>
 <script>
 (function () {
+  // Sound toggle (SFX synth)
+  var sfxBtn = document.getElementById('btn-sfx');
+  function paintSfx() {
+    var m = window.SFX && SFX.isMuted();
+    sfxBtn.textContent = m ? '🔇 Sound off' : '🔊 Sound on';
+    sfxBtn.setAttribute('aria-pressed', String(!m));
+  }
+  sfxBtn.addEventListener('click', function () { SFX.toggle(); paintSfx(); SFX.tap(); });
+  paintSfx();
   var badges = {
     parking: function () { var p = Store.get('parking', null); return p ? 'Level ' + p.level : ''; },
     busout: function () { var p = Store.get('busout', null); return p ? 'Level ' + p.level : ''; },

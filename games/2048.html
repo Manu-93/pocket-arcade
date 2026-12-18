@@ -45,6 +45,7 @@
 <script src="../js/toons.js"></script>
 <script src="../js/toon-audio.js"></script>
 <script src="../js/juice.js"></script>
+<script src="../js/sfx.js"></script>
 <script>
 (function () {
   'use strict';
@@ -54,6 +55,7 @@
   var scoreEl = document.getElementById('score');
   var bestEl = document.getElementById('best');
   var grid, score, best = Store.get('g2048', 0), nextId = 1, over = false, busy = false;
+  var combo = 0, seenMilestones = {};
   var tileEls = {}; // id -> element. Tiles persist across moves, so the CSS
                     // transform transition gives us a real slide animation.
 
@@ -225,9 +227,10 @@
       return slideLine(line.map(function (p) { return grid[p[0]][p[1]]; }));
     });
     var anyMoved = results.some(function (res) { return res.moved; });
-    if (!anyMoved) { nudge(dr, dc); return; }
+    if (!anyMoved) { nudge(dr, dc); SFX.thud(); return; }
 
     busy = true;
+    SFX.slide();
     var newGrid = [];
     for (var q = 0; q < N; q++) newGrid.push(new Array(N).fill(null));
     var gainedTotal = 0, hitWin = false;
@@ -253,6 +256,10 @@
       res.merges.forEach(function (m) {
         finalVals[m.survivorId] = m.val;
         if (m.val === 2048) hitWin = true;
+        if (m.val >= 128 && m.val <= 1024 && !seenMilestones[m.val]) {
+          seenMilestones[m.val] = true;
+          showToast('🔥 ' + m.val + ' reached!');
+        }
       });
     });
     // Commit state: newGrid holds pre-merge values; apply final (doubled) ones.
@@ -265,6 +272,25 @@
 
     var delay = PA.reduced ? 0 : 130; // let the slide finish first
     setTimeout(function () {
+      // Merge chime + combo streak text.
+      if (allMerges.length) {
+        combo++;
+        var maxV = 0;
+        allMerges.forEach(function (p) { if (p.m.val > maxV) maxV = p.m.val; });
+        SFX.merge(maxV);
+        if (combo >= 2) {
+          var br = boardEl.getBoundingClientRect();
+          var ce = document.createElement('div');
+          ce.className = 'pa-float combo';
+          ce.textContent = 'COMBO x' + combo;
+          ce.style.left = (br.left + br.width / 2) + 'px';
+          ce.style.top = Math.max(40, br.top - 6) + 'px';
+          document.body.appendChild(ce);
+          setTimeout(function () { ce.remove(); }, 950);
+        }
+      } else {
+        combo = 0;
+      }
       // Absorbed tiles vanish; survivors upgrade with a burst + ring + float text.
       allMerges.forEach(function (pair) {
         var m = pair.m, cell = pair.cell;
@@ -312,7 +338,19 @@
     document.getElementById('hud').textContent = 'Best ' + best;
   }
 
+  function newBestFloat() {
+    var br = boardEl.getBoundingClientRect();
+    var el = document.createElement('div');
+    el.className = 'pa-float combo';
+    el.textContent = '🏆 NEW BEST!';
+    el.style.left = (br.left + br.width / 2) + 'px';
+    el.style.top = (br.top + br.height / 2) + 'px';
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 950);
+  }
+
   function showWin() {
+    var rec = score > best;
     saveBest();
     document.getElementById('ov-title').textContent = '2048! 🏆';
     document.getElementById('ov-stars').innerHTML = '';
@@ -321,9 +359,12 @@
     document.getElementById('ov-continue').style.display = '';
     overlay.classList.add('show');
     PA.celebrate();
+    SFX.win();
+    if (rec) newBestFloat();
   }
 
   function showOver() {
+    var rec = score > best;
     saveBest();
     document.getElementById('ov-title').textContent = 'Game over';
     document.getElementById('ov-stars').innerHTML = '';
@@ -331,6 +372,8 @@
     document.getElementById('ov-story').innerHTML = Story.flavor('g2048');
     document.getElementById('ov-continue').style.display = 'none';
     overlay.classList.add('show');
+    SFX.lose();
+    if (rec) newBestFloat();
   }
 
   // input: swipe + keys

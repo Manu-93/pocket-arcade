@@ -616,6 +616,41 @@ body.hub { display: flex; flex-direction: column; align-items: center; padding: 
 .lcell.build { animation: lbuild .4s cubic-bezier(.2, 1.3, .4, 1) backwards; }
 @keyframes lbuild { from { transform: scale(0); opacity: 0; } }
 
+/* ---------- v14: hub ambience, icon bob, sound toggle, combo floats ---------- */
+.blobs { position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; }
+.hub header, #game-grid, .hub footer { position: relative; z-index: 1; }
+.blobs i {
+  position: absolute; border-radius: 50%; filter: blur(46px); opacity: .5;
+  animation: blobfloat 14s ease-in-out infinite;
+}
+.blobs i:nth-child(1) { width: 220px; height: 220px; left: -60px; top: 8%; background: #ff6b6b55; }
+.blobs i:nth-child(2) { width: 260px; height: 260px; right: -80px; top: 38%; background: #4ecdc455; animation-delay: -5s; }
+.blobs i:nth-child(3) { width: 200px; height: 200px; left: 18%; bottom: -50px; background: #a78bfa55; animation-delay: -9s; }
+@keyframes blobfloat {
+  33% { transform: translate(24px, -20px) scale(1.08); }
+  66% { transform: translate(-18px, 14px) scale(.94); }
+}
+.card-icon { animation: iconbob 3.2s ease-in-out infinite; }
+.card:nth-child(2) .card-icon { animation-delay: .5s; }
+.card:nth-child(3) .card-icon { animation-delay: 1s; }
+.card:nth-child(4) .card-icon { animation-delay: 1.5s; }
+@keyframes iconbob { 50% { transform: translateY(-4px) rotate(-3deg); } }
+.story-btn { position: relative; overflow: hidden; }
+.story-btn::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%;
+  background: linear-gradient(105deg, transparent, #ffffff3d, transparent);
+  animation: btnshine 3.4s ease-in-out infinite;
+}
+@keyframes btnshine { 55%, 100% { left: 130%; } }
+.sfx-btn {
+  margin: 10px auto 0; display: block; border: 1px solid var(--line);
+  background: #ffffffcc; color: var(--text); border-radius: 999px;
+  padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+  box-shadow: 0 2px 6px #2c315212;
+}
+.sfx-btn:active { transform: scale(.95); }
+.pa-float.combo { font-size: 22px; color: #ff8f3d; text-shadow: 0 2px 0 #ffffffaa, 0 0 14px #ffb84d88; }
+
 /* ---------- Accessibility: respect prefers-reduced-motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

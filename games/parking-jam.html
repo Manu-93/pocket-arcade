@@ -42,6 +42,7 @@
 <script src="../js/toons.js"></script>
 <script src="../js/toon-audio.js"></script>
 <script src="../js/juice.js"></script>
+<script src="../js/sfx.js"></script>
 <script src="../js/parking-jam-logic.js"></script>
 <script>
 (function () {
@@ -89,6 +90,7 @@
     render();
     updateHud();
     PA.banner('Level ' + level);
+    SFX.whoosh();
   }
 
   function updateHud() {
@@ -164,9 +166,11 @@
       void el.offsetWidth;
       el.classList.add('bumping');
       setTimeout(function () { el.classList.remove('bumping'); }, 650);
+      SFX.thud();
       return;
     }
     // drive out
+    SFX.rev();
     cars = cars.filter(function (c) { return c.id !== car.id; });
     var pct = 100 / size;
     puffSmoke(lot, (car.c + 0.5 - d[1] * 0.55) * pct, (car.r + 0.5 - d[0] * 0.55) * pct);
@@ -196,6 +200,7 @@
     if (level + 1 > (saved.level || 1)) Store.set('parking', { level: level + 1 });
     overlay.classList.add('show');
     PA.celebrate();
+    SFX.win();
   }
 
   document.getElementById('btn-hint').addEventListener('click', function () {
