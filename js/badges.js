@@ -16,6 +16,7 @@
     { id: 'daily3', icon: '📅', name: 'Regular', desc: '3-day daily streak', check: function () { return window.Metrics ? Metrics.hook().totals.streak >= 3 : false; } },
     { id: 'daily7', icon: '🗓️', name: 'Week warrior', desc: '7-day daily streak', check: function () { return window.Metrics ? Metrics.hook().totals.streak >= 7 : false; } },
     { id: 'all-daily', icon: '👑', name: 'Full house', desc: 'All 4 dailies in one day', check: function () { return false; } }, // set explicitly by daily logic
+    { id: 'city-cup', icon: '🏆', name: 'City Cup', desc: 'All 4 dailies in one week', check: function () { return false; } }, // set by dailyMark via CITY.cupComplete
     { id: 'near10', icon: '🔥', name: 'One more try', desc: 'Chase 10 near misses', check: function (s) { var n = 0; ['busout', 'parking', 'lights', 'g2048'].forEach(function (g) { n += (s[g] || {}).nears || 0; }); return n >= 10; } },
     { id: 'level10', icon: '🏆', name: 'Seasoned pro', desc: 'Reach level 10 in any game', check: function () { return Math.max((Store.get('busout', { level: 0 }).level || 0), (Store.get('parking', { level: 0 }).level || 0), (Store.get('lights', { level: 0 }).level || 0)) >= 10; } }
   ];

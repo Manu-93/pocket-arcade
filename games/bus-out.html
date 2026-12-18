@@ -42,6 +42,7 @@
     <button class="btn" id="ov-replay">Replay</button>
   </div>
 </div>
+<script src="../js/city-logic.js"></script>
 <script src="../js/common.js"></script>
 <script src="../js/story.js"></script>
 <script src="../js/toons.js"></script>
@@ -81,13 +82,16 @@
       hair: 'hs' + (1 + ((h >>> 6) % 3))
     };
   }
+  /* Colorblind markers (shown when Settings > colorblind markers is on) */
+  var CB_MARK = { red: '●', blue: '▲', green: '■', yellow: '★', purple: '◆' };
   function paxMarkup(color, i, withNum) {
     var look = paxLook(color, i);
     return '<span class="hair ' + look.hair + '"></span>' +
       '<span class="arm a1"></span><span class="arm a2"></span>' +
       '<span class="leg l1"></span><span class="leg l2"></span>' +
       '<span class="torso"></span><span class="head"></span>' +
-      (withNum ? '<span class="num">' + (i + 1) + '</span>' : '');
+      (withNum ? '<span class="num">' + (i + 1) + '</span>' : '') +
+      '<span class="cbmark">' + CB_MARK[color] + '</span>';
   }
   function paxVars(el, color, i) {
     var look = paxLook(color, i);
@@ -175,7 +179,7 @@
           '<span class="bwh w1"></span><span class="bwh w2"></span><span class="bwh w3"></span><span class="bwh w4"></span>' +
           '<span class="seats">';
         for (var s = 0; s < cap; s++) seats += '<span class="bseat"></span>';
-        bb.innerHTML = seats + '</span>';
+        bb.innerHTML = seats + '</span><span class="cbmark bcb2">' + CB_MARK[b.color] + '</span>';
         el.appendChild(bb);
       }
       var num = document.createElement('span');
@@ -221,6 +225,7 @@
         '<span class="bside s1"></span><span class="bside s2"></span>' +
         '<span class="bw bw1"></span><span class="bw bw2"></span><span class="bw bw3"></span><span class="bw bw4"></span>' +
         '<span class="bcnt">' + bus.cap + '</span>' +
+        '<span class="cbmark bcb">' + CB_MARK[bus.color] + '</span>' +
         '</div>' +
         '<span class="arrow">' + BO.ARROW[bus.dir] + '</span>';
       el.addEventListener('click', function () { tapBus(bus, el); });
@@ -345,11 +350,12 @@
       el.classList.remove('bumping');
       void el.offsetWidth;
       el.classList.add('bumping');
-      SFX.thud();
+      SFX.thud(); PA.buzz(30);
       return;
     }
     var res = BO.dispatchRaw(state, bus.id);
-    if (!res) { showToast('Stations are full!'); SFX.thud(); return; }
+    if (!res) { showToast('Stations are full!'); SFX.thud(); PA.buzz(30); return; }
+    PA.buzz(15);
     var bayIdx = -1;
     for (var i = 0; i < res.bays.length; i++) if (res.bays[i] && !state.bays[i]) { bayIdx = i; break; }
 
@@ -405,6 +411,7 @@
     overlay.classList.add('show');
     PA.celebrate();
     SFX.win();
+    PA.buzz([25, 50, 25, 60]);
   }
 
   function dead() {

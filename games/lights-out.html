@@ -38,6 +38,7 @@
     <button class="btn" id="ov-replay">Replay</button>
   </div>
 </div>
+<script src="../js/city-logic.js"></script>
 <script src="../js/common.js"></script>
 <script src="../js/story.js"></script>
 <script src="../js/toons.js"></script>
@@ -149,7 +150,7 @@
 
   function tap(s) {
     if (won) return;
-    SFX.tap();
+    SFX.tap(); PA.buzz(8);
     toggleAt(s);
     taps++;
     flipWave(s);
@@ -196,6 +197,7 @@
       overlay.classList.add('show');
       PA.celebrate();
       SFX.win();
+      PA.buzz([20, 40, 20, 50]);
       // Star dings, timed to the CSS star pop delays.
       for (var si = 0; si < s2; si++) setTimeout(function (k) { return function () { SFX.star(k); }; }(si), si * 130);
       if (streak >= 3) setTimeout(function () { PA.banner('🔥 Perfect streak x' + streak); }, 900);

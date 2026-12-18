@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/toons.css">
 <link rel="stylesheet" href="css/cast.css">
 <link rel="stylesheet" href="css/meta.css">
+<link rel="stylesheet" href="css/polish.css">
 </head>
 <body class="hub">
 <div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -23,6 +24,7 @@
   <p class="tag">Four tiny puzzle games. No ads, no trackers, works offline.</p>
   <button class="btn story-btn" id="btn-story">📖 The story of Sunny City</button>
   <button class="sfx-btn" id="btn-sfx" aria-pressed="true">🔊 Sound on</button>
+  <button class="sfx-btn" id="btn-settings">⚙️ Settings</button>
 </header>
 <main id="game-grid">
   <a class="card" href="games/parking-jam.html" style="--tint:#ff6b6b">
@@ -54,11 +56,19 @@
     <span class="cast-corner" data-cast="lights"></span>
   </a>
 </main>
+<section id="city-section">
+  <div class="meta-card">
+    <span class="card-icon">🏙️</span>
+    <span class="card-name">Your city — grows with every win</span>
+    <div id="city-map"></div>
+  </div>
+</section>
 <section id="meta-grid">
   <div class="meta-card">
     <span class="card-icon">📅</span>
     <span class="card-name">Daily Challenges</span>
     <div id="daily-rows"></div>
+    <div class="cup-row" id="cup-row"></div>
     <div class="daily-streak-line" id="daily-streak"></div>
   </div>
   <div class="meta-card">
@@ -73,6 +83,16 @@
   </div>
 </section>
 <footer>Installed from the web — no app store, no ads, ever.</footer>
+<div class="set-overlay" id="set-overlay" hidden>
+  <div class="set-panel" role="dialog" aria-label="Settings">
+    <div class="set-head"><h3>⚙️ Settings</h3><button class="menu-x" id="set-x" aria-label="Close">✕</button></div>
+    <label class="set-row"><span>📳 Haptics (vibration)</span><input type="checkbox" id="set-haptics"></label>
+    <label class="set-row"><span>🐢 Reduce motion</span><input type="checkbox" id="set-motion"></label>
+    <label class="set-row"><span>🎨 Colorblind markers</span><input type="checkbox" id="set-cb"></label>
+    <p class="set-note">Applies to every game on this device. Haptics need Android — iPhones don't vibrate for web pages.</p>
+  </div>
+</div>
+<script src="js/city-logic.js"></script>
 <script src="js/common.js"></script>
 <script src="js/sfx.js"></script>
 <script src="js/story.js"></script>
@@ -81,6 +101,7 @@
 <script src="js/cast.js"></script>
 <script src="js/metrics.js"></script>
 <script src="js/badges.js"></script>
+<script src="js/city.js"></script>
 <script>
 (function () {
   // Sound toggle (SFX synth)
@@ -134,10 +155,41 @@
     document.getElementById('daily-streak').textContent = h.totals.streak > 0
       ? '🔥 ' + h.totals.streak + '-day streak — keep it alive!'
       : 'One shared puzzle per game, every day.';
+    /* Weekly City Cup progress */
+    var wk = PA.weekDone();
+    var n = CITY.cupDone(wk);
+    document.getElementById('cup-row').innerHTML =
+      '<span class="cup-t">🏆 City Cup</span>' +
+      '<span class="cup-dots">' + DAILY.map(function (d) {
+        return '<i class="' + (wk[d.id] ? 'on' : '') + '" title="' + d.name + '"></i>';
+      }).join('') + '</span>' +
+      '<span class="cup-n">' + n + '/4 this week' + (n === 4 ? ' — earned! 🎉' : '') + '</span>';
   }
   paintDaily();
   Metrics.render(document.getElementById('hook-box'));
   Badges.render(document.getElementById('trophy-box'));
+  City.render(document.getElementById('city-map'));
+
+  // Settings modal
+  var setOverlay = document.getElementById('set-overlay');
+  function paintSettings() {
+    var s = PA.getSettings();
+    document.getElementById('set-haptics').checked = s.haptics;
+    document.getElementById('set-motion').checked = s.motion;
+    document.getElementById('set-cb').checked = s.cb;
+  }
+  document.getElementById('btn-settings').addEventListener('click', function () {
+    paintSettings(); setOverlay.hidden = false; SFX.tap();
+  });
+  document.getElementById('set-x').addEventListener('click', function () { setOverlay.hidden = true; });
+  setOverlay.addEventListener('click', function (e) { if (e.target === setOverlay) setOverlay.hidden = true; });
+  [['set-haptics', 'haptics'], ['set-motion', 'motion'], ['set-cb', 'cb']].forEach(function (p) {
+    document.getElementById(p[0]).addEventListener('change', function (e) {
+      var patch = {}; patch[p[1]] = e.target.checked;
+      PA.setSettings(patch);
+      if (p[1] === 'haptics' && e.target.checked) PA.buzz(30); // feedback that it works
+    });
+  });
 })();
 </script>
 </body>

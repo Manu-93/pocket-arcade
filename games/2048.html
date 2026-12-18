@@ -42,6 +42,7 @@
     <button class="btn" id="ov-new">New game</button>
   </div>
 </div>
+<script src="../js/city-logic.js"></script>
 <script src="../js/common.js"></script>
 <script src="../js/story.js"></script>
 <script src="../js/toons.js"></script>
@@ -274,6 +275,7 @@
       res.merges.forEach(function (m) {
         finalVals[m.survivorId] = m.val;
         if (m.val === 2048) hitWin = true;
+        PA.buzz(Math.min(6 + Math.log2(m.val) * 3, 40));
         if (m.val >= 256 && DAILY && !dailyGoalHit) {
           dailyGoalHit = true;
           if (!PA.dailyIsDone('g2048')) {
@@ -388,6 +390,7 @@
     overlay.classList.add('show');
     PA.celebrate();
     SFX.win();
+    PA.buzz([30, 60, 30, 60, 90]);
     if (rec) newBestFloat();
   }
 

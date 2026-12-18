@@ -39,6 +39,7 @@
     <button class="btn" id="ov-replay">Replay</button>
   </div>
 </div>
+<script src="../js/city-logic.js"></script>
 <script src="../js/common.js"></script>
 <script src="../js/story.js"></script>
 <script src="../js/toons.js"></script>
@@ -173,11 +174,11 @@
       void el.offsetWidth;
       el.classList.add('bumping');
       setTimeout(function () { el.classList.remove('bumping'); }, 650);
-      SFX.thud();
+      SFX.thud(); PA.buzz(30);
       return;
     }
     // drive out
-    SFX.rev();
+    SFX.rev(); PA.buzz(12);
     cars = cars.filter(function (c) { return c.id !== car.id; });
     var pct = 100 / size;
     puffSmoke(lot, (car.c + 0.5 - d[1] * 0.55) * pct, (car.r + 0.5 - d[0] * 0.55) * pct);
@@ -213,6 +214,7 @@
     PA.afterWin('parking', s);
     overlay.classList.add('show');
     PA.celebrate();
+    PA.buzz([25, 50, 25, 60]);
     SFX.win();
   }
 

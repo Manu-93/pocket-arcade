@@ -1,5 +1,5 @@
 /* Shared helpers: persistent storage (localStorage), stars, toast, service worker. */
-window.PA_VERSION = 'v14';
+window.PA_VERSION = 'v15';
 
 /* Version marker: appended to the hub footer, or a subtle fixed chip on pages
  * without one — so it's always visible which build is running. Keep in sync
@@ -213,6 +213,40 @@ window.showToast = function (msg, ms) {
     btn.addEventListener('click', open);
   });
 })();
+/* Settings: haptics, reduced motion, colorblind markers. Stored per device;
+ * applied to <html> data attributes so CSS can react on every page. */
+(function settings() {
+  var DEFAULTS = { haptics: true, motion: false, cb: false };
+  function get() {
+    var s = {};
+    for (var k in DEFAULTS) s[k] = DEFAULTS[k];
+    var saved = Store.get('settings', null) || {};
+    for (var k2 in DEFAULTS) if (typeof saved[k2] === 'boolean') s[k2] = saved[k2];
+    return s;
+  }
+  function apply(s) {
+    var r = document.documentElement;
+    r.setAttribute('data-motion', s.motion ? 'reduced' : 'full');
+    r.setAttribute('data-cb', s.cb ? 'on' : 'off');
+  }
+  function set(patch) {
+    var s = get();
+    for (var k in patch) if (k in s) s[k] = !!patch[k];
+    Store.set('settings', s);
+    apply(s);
+    return s;
+  }
+  /* Haptic feedback — no-op on iOS (no navigator.vibrate) or when disabled. */
+  function buzz(pattern) {
+    if (!get().haptics || !navigator.vibrate) return;
+    try { navigator.vibrate(pattern); } catch (e) { /* unsupported */ }
+  }
+  apply(get());
+  window.PA = window.PA || {};
+  PA.getSettings = get;
+  PA.setSettings = set;
+  PA.buzz = buzz;
+})();
 /* Daily-challenge helpers + local session analytics boot. */
 (function dailyAndMetrics() {
   function dateKey(offsetDays) {
@@ -235,6 +269,9 @@ window.showToast = function (msg, ms) {
     return h >>> 0;
   }
   function dailyDone() { return Store.get('m.daily.' + dateKey(), {}); }
+  /* ISO week key for the weekly City Cup (city-logic.js loads before this) */
+  function weekKey() { return window.CITY ? CITY.weekKey() : dateKey().slice(0, 7); }
+  function weekDone() { return Store.get('m.week.' + weekKey(), {}); }
   function dailyMark(game, stars) {
     var d = dailyDone();
     d[game] = stars || 1;
@@ -243,6 +280,17 @@ window.showToast = function (msg, ms) {
     if (window.Badges && d.parking && d.busout && d.g2048 && d.lights) {
       var b = Badges.grant('all-daily');
       if (b) setTimeout(function () { showToast('🏅 Badge: ' + b.name + ' — ' + b.desc); }, 900);
+    }
+    /* Weekly City Cup: all four dailies done in one ISO week */
+    var w = weekDone();
+    w[game] = stars || 1;
+    Store.set('m.week.' + weekKey(), w);
+    if (window.Badges && window.CITY && CITY.cupComplete(w)) {
+      var cb = Badges.grant('city-cup');
+      if (cb) setTimeout(function () {
+        showToast('🏆 ' + cb.name + ' earned — all 4 dailies this week!');
+        if (window.PA && PA.celebrate) PA.celebrate();
+      }, 1200);
     }
   }
   function dailyIsDone(game) { return !!dailyDone()[game]; }
@@ -274,6 +322,8 @@ window.showToast = function (msg, ms) {
   window.PA.dailyIsDone = dailyIsDone;
   window.PA.afterWin = afterWin;
   window.PA.mulberry32 = mulberry32;
+  window.PA.weekKey = weekKey;
+  window.PA.weekDone = weekDone;
 
   /* every page load = one session; record it + quietly refresh badges */
   function boot() {

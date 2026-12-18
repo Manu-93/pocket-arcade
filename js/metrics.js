@@ -32,6 +32,12 @@
     var keys = Object.keys(s);
     if (keys.length > 60) { keys.sort(); keys.slice(0, keys.length - 60).forEach(function (k) { delete s[k]; }); }
     Store.set('m.spd', s);
+    /* Daily Hook Index snapshot -> history sparkline (keep last 30 days) */
+    var hist = Store.get('m.hookhist', {});
+    hist[t] = hook().score;
+    var hk = Object.keys(hist); hk.sort();
+    if (hk.length > 30) hk.slice(0, hk.length - 30).forEach(function (k) { delete hist[k]; });
+    Store.set('m.hookhist', hist);
   }
 
   /* ev(game, 'play'|'win'|'near') */
@@ -114,10 +120,18 @@
         '<span class="hk-bar"><i style="width:' + p.v + '%"></i></span>' +
         '<span class="hk-detail">' + p.detail + '</span></div>';
     });
+    var hist14 = Store.get('m.hookhist', {});
+    var spark = '';
+    for (var i = 13; i >= 0; i--) {
+      var k = daysAgo(i);
+      var v = hist14[k] || 0;
+      spark += '<i class="' + (i === 0 ? 'today' : '') + '" style="height:' + Math.max(v, 4) + '%" title="' + k + ' · ' + v + '"></i>';
+    }
     el.innerHTML =
       '<div class="hk-score"><b>' + h.score + '</b><span>/100</span></div>' +
       '<div class="hk-label">' + label(h.score) + '</div>' +
       bars +
+      '<div class="hk-hist"><div class="hk-hist-bars">' + spark + '</div><div class="hk-hist-cap">Hook Index — last 14 days</div></div>' +
       '<div class="hk-note">Benchmarks: puzzle games aim for 38–48% day-1 return and 3–5 sessions/day. ' +
       'This index is a local, single-device estimate — no data leaves your phone.</div>';
   }
