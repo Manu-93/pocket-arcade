@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="../css/style.css">
 <link rel="stylesheet" href="../css/toons.css">
+<link rel="stylesheet" href="../css/cast.css">
 </head>
 <body>
 <div class="topbar">
@@ -33,6 +34,7 @@
     <div class="stars" id="ov-stars"></div>
     <p id="ov-text"></p>
     <div class="ov-story" id="ov-story"></div>
+    <div id="ov-cast"></div>
     <button class="btn primary" id="ov-next">Next level ▸</button>
     <button class="btn" id="ov-replay">Replay</button>
   </div>
@@ -41,6 +43,9 @@
 <script src="../js/story.js"></script>
 <script src="../js/toons.js"></script>
 <script src="../js/toon-audio.js"></script>
+<script src="../js/cast.js"></script>
+<script src="../js/metrics.js"></script>
+<script src="../js/badges.js"></script>
 <script src="../js/juice.js"></script>
 <script src="../js/sfx.js"></script>
 <script src="../js/parking-jam-logic.js"></script>
@@ -48,6 +53,7 @@
 (function () {
   'use strict';
   var PJ = window.ParkingJam;
+  var DAILY = new URLSearchParams(location.search).get('daily') === '1';
   var lot = document.getElementById('lot');
   var hud = document.getElementById('hud');
   var overlay = document.getElementById('overlay');
@@ -81,7 +87,7 @@
   }
 
   function load() {
-    var lvl = PJ.generate(level);
+    var lvl = DAILY ? PJ.generate(5, PA.dailySeed('parking')) : PJ.generate(level);
     size = lvl.size;
     cars = lvl.cars;
     hints = 0;
@@ -89,7 +95,8 @@
     overlay.classList.remove('show');
     render();
     updateHud();
-    PA.banner('Level ' + level);
+    if (window.Metrics) Metrics.ev('parking', 'play');
+    PA.banner(DAILY ? '📅 Daily lot' : 'Level ' + level);
     SFX.whoosh();
   }
 
@@ -198,6 +205,12 @@
       : Story.flavor('parking');
     var saved = Store.get('parking', { level: 1 });
     if (level + 1 > (saved.level || 1)) Store.set('parking', { level: level + 1 });
+    document.getElementById('ov-cast').innerHTML = Cast.row('parking', 'win');
+    if (DAILY && !PA.dailyIsDone('parking')) {
+      PA.dailyMark('parking', s);
+      setTimeout(function () { showToast('📅 Daily done! New lot tomorrow.'); }, 800);
+    }
+    PA.afterWin('parking', s);
     overlay.classList.add('show');
     PA.celebrate();
     SFX.win();

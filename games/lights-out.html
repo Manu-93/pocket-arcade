@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="../css/style.css">
 <link rel="stylesheet" href="../css/toons.css">
+<link rel="stylesheet" href="../css/cast.css">
 </head>
 <body>
 <div class="topbar">
@@ -32,6 +33,7 @@
     <div class="stars" id="ov-stars"></div>
     <p id="ov-text"></p>
     <div class="ov-story" id="ov-story"></div>
+    <div id="ov-cast"></div>
     <button class="btn primary" id="ov-next">Next level ▸</button>
     <button class="btn" id="ov-replay">Replay</button>
   </div>
@@ -40,12 +42,16 @@
 <script src="../js/story.js"></script>
 <script src="../js/toons.js"></script>
 <script src="../js/toon-audio.js"></script>
+<script src="../js/cast.js"></script>
+<script src="../js/metrics.js"></script>
+<script src="../js/badges.js"></script>
 <script src="../js/juice.js"></script>
 <script src="../js/sfx.js"></script>
 <script>
 (function () {
   'use strict';
   var N = 5;
+  var DAILY = new URLSearchParams(location.search).get('daily') === '1';
   var gridEl = document.getElementById('grid');
   var hud = document.getElementById('hud');
   var overlay = document.getElementById('overlay');
@@ -57,12 +63,14 @@
 
   function scramble() {
     // Apply k distinct random taps to an all-off board => always solvable.
-    var k = Math.min(2 + level, 20);
+    // Daily mode seeds the shuffle so everyone gets the same board today.
+    var rand = DAILY ? PA.mulberry32(PA.dailySeed('lights')) : Math.random;
+    var k = Math.min(2 + (DAILY ? 6 : level), 20);
     par = k;
     var spots = [];
     for (var i = 0; i < N * N; i++) spots.push(i);
     for (var i2 = spots.length - 1; i2 > 0; i2--) {
-      var j = Math.floor(Math.random() * (i2 + 1));
+      var j = Math.floor(rand() * (i2 + 1));
       var t = spots[i2]; spots[i2] = spots[j]; spots[j] = t;
     }
     cells = new Array(N * N).fill(false);
@@ -102,7 +110,8 @@
     scramble();
     buildBoard();
     updateHud();
-    PA.banner('Level ' + level);
+    if (window.Metrics) Metrics.ev('lights', 'play');
+    PA.banner(DAILY ? '📅 Daily grid' : 'Level ' + level);
     SFX.whoosh();
   }
 
@@ -177,7 +186,13 @@
         : Story.flavor('lights');
       var saved = Store.get('lights', { level: 1 });
       var streak = s2 === 3 ? (saved.streak || 0) + 1 : 0;
-      Store.set('lights', { level: Math.max(level + 1, saved.level || 1), streak: streak });
+      if (!DAILY) Store.set('lights', { level: Math.max(level + 1, saved.level || 1), streak: streak });
+      document.getElementById('ov-cast').innerHTML = Cast.row('lights', 'win');
+      if (DAILY && !PA.dailyIsDone('lights')) {
+        PA.dailyMark('lights', s2);
+        setTimeout(function () { showToast('📅 Daily done! New grid tomorrow.'); }, 800);
+      }
+      PA.afterWin('lights', s2);
       overlay.classList.add('show');
       PA.celebrate();
       SFX.win();

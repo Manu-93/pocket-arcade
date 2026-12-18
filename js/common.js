@@ -213,3 +213,64 @@ window.showToast = function (msg, ms) {
     btn.addEventListener('click', open);
   });
 })();
+/* Daily-challenge helpers + local session analytics boot. */
+(function dailyAndMetrics() {
+  function dateKey(offsetDays) {
+    return new Date(Date.now() - (offsetDays || 0) * 864e5).toISOString().slice(0, 10);
+  }
+  /* deterministic seed per game per day (Wordle-style shared puzzle) */
+  function dailySeed(game) {
+    var s = dateKey() + '|' + game;
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function dailyDone() { return Store.get('m.daily.' + dateKey(), {}); }
+  function dailyMark(game, stars) {
+    var d = dailyDone();
+    d[game] = stars || 1;
+    Store.set('m.daily.' + dateKey(), d);
+    /* Full house: all four dailies done in one day */
+    if (window.Badges && d.parking && d.busout && d.g2048 && d.lights) {
+      var b = Badges.grant('all-daily');
+      if (b) setTimeout(function () { showToast('🏅 Badge: ' + b.name + ' — ' + b.desc); }, 900);
+    }
+  }
+  function dailyIsDone(game) { return !!dailyDone()[game]; }
+
+  /* Shared post-win hook for every game: records the win, checks badges and
+   * toasts anything freshly earned. `stars` optional (for star badges). */
+  function afterWin(game, stars) {
+    if (window.Metrics) Metrics.ev(game, 'win');
+    if (window.Badges) {
+      var fresh = [];
+      try { fresh = Badges.check(); } catch (e) { fresh = []; }
+      fresh.forEach(function (b, i) {
+        setTimeout(function () { showToast('🏅 Badge unlocked: ' + b.name + ' — ' + b.desc); }, 700 + i * 1500);
+      });
+    }
+    if (stars && game === 'lights' && stars === 3) {
+      var st = Store.get('m.stats', {});
+      var g = st.lights || (st.lights = { plays: 0, wins: 0, nears: 0 });
+      g.perfect3 = (g.perfect3 || 0) + 1;
+      Store.set('m.stats', st);
+    }
+  }
+
+  window.PA = window.PA || {};
+  window.PA.dateKey = dateKey;
+  window.PA.dailySeed = dailySeed;
+  window.PA.dailyDone = dailyDone;
+  window.PA.dailyMark = dailyMark;
+  window.PA.dailyIsDone = dailyIsDone;
+  window.PA.afterWin = afterWin;
+  window.PA.mulberry32 = mulberry32;
+
+  /* every page load = one session; record it + quietly refresh badges */
+  function boot() {
+    if (window.Metrics) Metrics.boot();
+    if (window.Badges) { try { Badges.check(); } catch (e) { /* non-fatal */ } }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

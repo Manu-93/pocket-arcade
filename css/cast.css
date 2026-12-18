@@ -1,0 +1,42 @@
+/* Pocket Arcade — Cast styles: character animations + placement */
+.cast { width: 100%; height: 100%; display: block; overflow: visible; }
+
+.cast .bob { animation: castBob 2.6s ease-in-out infinite; transform-origin: 60px 60px; }
+@keyframes castBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+
+.cast .blink { animation: castBlink 4.2s infinite; }
+@keyframes castBlink { 0%, 90%, 100% { transform: scaleY(1); } 93%, 96% { transform: scaleY(0.12); } }
+
+.cast .rays { animation: castRays 2.2s ease-in-out infinite; transform-origin: 60px 56px; }
+@keyframes castRays { 0%, 100% { opacity: 0.9; transform: scale(1); } 50% { opacity: 0.45; transform: scale(1.08); } }
+
+.cast .zoom { animation: castZoom 0.9s ease-in-out infinite; }
+@keyframes castZoom { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+
+.cast .spark { animation: castSpark 1.8s ease-in-out infinite; }
+.cast .spark.s2 { animation-delay: 0.9s; }
+@keyframes castSpark { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+
+/* hub card corner peek */
+.card .cast-corner {
+  position: absolute; right: 6px; bottom: 4px; width: 46px; height: 46px;
+  pointer-events: none; filter: drop-shadow(0 2px 3px rgba(38, 36, 62, 0.25));
+  animation: castPeek 3.4s ease-in-out infinite;
+}
+@keyframes castPeek { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-3px) rotate(-3deg); } }
+
+/* win/lose overlay character row */
+.cast-row { display: flex; align-items: center; gap: 12px; justify-content: center; margin: 6px 0 2px; }
+.cast-row .cast { width: 72px; height: 72px; flex: none; }
+.cast-row .cast-say {
+  font-weight: 800; font-size: 14px; color: var(--ink, #26243e); text-align: left;
+  max-width: 230px; animation: castSayIn 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes castSayIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+
+/* story overlay character */
+.story-card .cast-story { width: 92px; height: 92px; margin: 0 auto 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cast .bob, .cast .blink, .cast .rays, .cast .zoom, .cast .spark, .card .cast-corner { animation: none; }
+}

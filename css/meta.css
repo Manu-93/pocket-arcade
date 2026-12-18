@@ -1,0 +1,36 @@
+/* Pocket Arcade — hub meta section: daily challenges, hook index, trophies */
+#meta-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 4px 14px 18px; }
+@media (min-width: 700px) { #meta-grid { grid-template-columns: 1fr 1fr 1fr; } }
+
+.meta-card { position: relative; background: #ffffffcc; border: 2px solid #ffffff; border-radius: 18px; padding: 14px; box-shadow: 0 4px 14px rgba(38, 36, 62, 0.08); backdrop-filter: blur(6px); }
+.meta-card .card-icon { font-size: 26px; }
+.meta-card .card-name { font-weight: 900; font-size: 16px; color: #26243e; display: block; margin: 2px 0 8px; }
+
+/* daily rows */
+.daily-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: #f2f4ff; margin-bottom: 6px; cursor: pointer; border: 2px solid transparent; transition: transform 0.15s, border-color 0.15s; }
+.daily-row:active { transform: scale(0.97); }
+.daily-row.done { border-color: #6bcb77; background: #eefbee; }
+.daily-row .dr-i { font-size: 20px; }
+.daily-row .dr-name { flex: 1; font-weight: 800; font-size: 13px; color: #26243e; }
+.daily-row .dr-state { font-size: 12px; font-weight: 900; color: #6b6b8d; }
+.daily-row.done .dr-state { color: #2e9e46; }
+.daily-streak-line { text-align: center; font-size: 12px; font-weight: 800; color: #6b6b8d; margin-top: 4px; }
+
+/* hook index */
+.hk-score { font-size: 40px; font-weight: 900; color: #26243e; line-height: 1; }
+.hk-score span { font-size: 15px; color: #9aa1c9; font-weight: 800; }
+.hk-label { font-weight: 900; font-size: 14px; color: #ff6b6b; margin: 4px 0 10px; }
+.hk-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.hk-name { font-size: 11px; font-weight: 800; color: #6b6b8d; width: 82px; flex: none; }
+.hk-bar { flex: 1; height: 8px; background: #eceffb; border-radius: 5px; overflow: hidden; }
+.hk-bar i { display: block; height: 100%; background: linear-gradient(90deg, #4d96ff, #6bcb77); border-radius: 5px; transition: width 0.6s ease; }
+.hk-detail { font-size: 10px; color: #9aa1c9; font-weight: 700; width: 92px; flex: none; text-align: right; }
+.hk-note { font-size: 10px; color: #9aa1c9; margin-top: 8px; line-height: 1.4; }
+
+/* trophies */
+.tf-count { font-size: 12px; font-weight: 800; color: #6b6b8d; margin-bottom: 8px; }
+.tf-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.tf { text-align: center; padding: 6px 2px; border-radius: 12px; background: #f2f4ff; opacity: 0.45; filter: grayscale(1); transition: all 0.3s; }
+.tf.got { opacity: 1; filter: none; background: #fff7dd; border: 2px solid #ffd93d; }
+.tf-i { font-size: 22px; display: block; }
+.tf-n { font-size: 9px; font-weight: 800; color: #26243e; display: block; margin-top: 2px; line-height: 1.2; }

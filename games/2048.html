@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="../css/style.css">
 <link rel="stylesheet" href="../css/toons.css">
+<link rel="stylesheet" href="../css/cast.css">
 </head>
 <body>
 <div class="topbar">
@@ -36,6 +37,7 @@
     <div class="stars" id="ov-stars"></div>
     <p id="ov-text"></p>
     <div class="ov-story" id="ov-story"></div>
+    <div id="ov-cast"></div>
     <button class="btn primary" id="ov-continue">Keep going</button>
     <button class="btn" id="ov-new">New game</button>
   </div>
@@ -44,18 +46,24 @@
 <script src="../js/story.js"></script>
 <script src="../js/toons.js"></script>
 <script src="../js/toon-audio.js"></script>
+<script src="../js/cast.js"></script>
+<script src="../js/metrics.js"></script>
+<script src="../js/badges.js"></script>
 <script src="../js/juice.js"></script>
 <script src="../js/sfx.js"></script>
 <script>
 (function () {
   'use strict';
   var N = 4;
+  var DAILY = new URLSearchParams(location.search).get('daily') === '1';
   var boardEl = document.getElementById('board');
   var overlay = document.getElementById('overlay');
   var scoreEl = document.getElementById('score');
   var bestEl = document.getElementById('best');
   var grid, score, best = Store.get('g2048', 0), nextId = 1, over = false, busy = false;
-  var combo = 0, seenMilestones = {};
+  var combo = 0, seenMilestones = {}, maxCombo = 0;
+  var rand = Math.random; // daily mode swaps in a seeded RNG (same spawns all day)
+  var dailyGoalHit = false;
   var tileEls = {}; // id -> element. Tiles persist across moves, so the CSS
                     // transform transition gives us a real slide animation.
 
@@ -102,8 +110,8 @@
     var empty = [];
     for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (!grid[r][c]) empty.push([r, c]);
     if (!empty.length) return;
-    var cell = empty[Math.floor(Math.random() * empty.length)];
-    var t = { id: nextId++, val: Math.random() < 0.9 ? 2 : 4 };
+    var cell = empty[Math.floor(rand() * empty.length)];
+    var t = { id: nextId++, val: rand() < 0.9 ? 2 : 4 };
     grid[cell[0]][cell[1]] = t;
     var pct = 100 / N;
     var el = document.createElement('div');
@@ -123,9 +131,12 @@
   }
 
   function newGame() {
+    rand = DAILY ? PA.mulberry32(PA.dailySeed('g2048')) : Math.random;
+    dailyGoalHit = false;
     grid = [];
     for (var r = 0; r < N; r++) { grid.push(new Array(N).fill(null)); }
     score = 0; over = false; busy = false;
+    combo = 0; maxCombo = 0; seenMilestones = {};
     overlay.classList.remove('show');
     boardEl.classList.remove('over');
     Object.keys(tileEls).forEach(function (id) { tileEls[id].remove(); });
@@ -134,6 +145,13 @@
     bestEl.textContent = best;
     document.getElementById('hud').textContent = 'Best ' + best;
     addTile(0); addTile(110); // starting tiles pop in one after the other
+    if (window.Metrics) Metrics.ev('g2048', 'play');
+  }
+
+  function maxTile() {
+    var m = 0;
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (grid[r][c] && grid[r][c].val > m) m = grid[r][c].val;
+    return m;
   }
 
   /* Slide one line (already ordered far-edge-first toward the move
@@ -256,6 +274,13 @@
       res.merges.forEach(function (m) {
         finalVals[m.survivorId] = m.val;
         if (m.val === 2048) hitWin = true;
+        if (m.val >= 256 && DAILY && !dailyGoalHit) {
+          dailyGoalHit = true;
+          if (!PA.dailyIsDone('g2048')) {
+            PA.dailyMark('g2048', 1);
+            setTimeout(function () { showToast('📅 Daily goal (256) done! Come back tomorrow.'); }, 800);
+          }
+        }
         if (m.val >= 128 && m.val <= 1024 && !seenMilestones[m.val]) {
           seenMilestones[m.val] = true;
           showToast('🔥 ' + m.val + ' reached!');
@@ -275,6 +300,7 @@
       // Merge chime + combo streak text.
       if (allMerges.length) {
         combo++;
+        if (combo > maxCombo) { maxCombo = combo; Store.set('g2048.bestCombo', maxCombo); }
         var maxV = 0;
         allMerges.forEach(function (p) { if (p.m.val > maxV) maxV = p.m.val; });
         SFX.merge(maxV);
@@ -356,6 +382,8 @@
     document.getElementById('ov-stars').innerHTML = '';
     document.getElementById('ov-text').textContent = 'You made 2048! Keep going for a higher score.';
     document.getElementById('ov-story').innerHTML = Story.flavor('g2048');
+    document.getElementById('ov-cast').innerHTML = Cast.row('g2048', 'win');
+    PA.afterWin('g2048');
     document.getElementById('ov-continue').style.display = '';
     overlay.classList.add('show');
     PA.celebrate();
@@ -366,10 +394,17 @@
   function showOver() {
     var rec = score > best;
     saveBest();
-    document.getElementById('ov-title').textContent = 'Game over';
+    var mt = maxTile();
+    var near = mt >= 512; /* near miss: had a real shot at the big tile */
+    document.getElementById('ov-title').textContent = near ? 'SO CLOSE! 😤' : 'Game over';
     document.getElementById('ov-stars').innerHTML = '';
-    document.getElementById('ov-text').textContent = 'Score: ' + score + ' · Best: ' + best;
+    document.getElementById('ov-text').textContent = near
+      ? 'You reached ' + mt + ' — one more push from the legend. Rematch?'
+      : 'Score: ' + score + ' · Best: ' + best;
     document.getElementById('ov-story').innerHTML = Story.flavor('g2048');
+    document.getElementById('ov-cast').innerHTML = near ? Cast.row('g2048', 'near') : '';
+    if (near && window.Metrics) Metrics.ev('g2048', 'near');
+    if (window.Badges) { try { Badges.check(); } catch (e) {} }
     document.getElementById('ov-continue').style.display = 'none';
     overlay.classList.add('show');
     SFX.lose();

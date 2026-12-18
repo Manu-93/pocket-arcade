@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="../css/style.css">
 <link rel="stylesheet" href="../css/toons.css">
+<link rel="stylesheet" href="../css/cast.css">
 </head>
 <body>
 <div class="topbar">
@@ -36,6 +37,7 @@
     <div class="stars" id="ov-stars"></div>
     <p id="ov-text"></p>
     <div class="ov-story" id="ov-story"></div>
+    <div id="ov-cast"></div>
     <button class="btn primary" id="ov-next">Next level ▸</button>
     <button class="btn" id="ov-replay">Replay</button>
   </div>
@@ -44,6 +46,9 @@
 <script src="../js/story.js"></script>
 <script src="../js/toons.js"></script>
 <script src="../js/toon-audio.js"></script>
+<script src="../js/cast.js"></script>
+<script src="../js/metrics.js"></script>
+<script src="../js/badges.js"></script>
 <script src="../js/juice.js"></script>
 <script src="../js/sfx.js"></script>
 <script src="../js/bus-out-logic.js"></script>
@@ -51,6 +56,7 @@
 (function () {
   'use strict';
   var BO = window.BusOut;
+  var DAILY = new URLSearchParams(location.search).get('daily') === '1';
   var jamEl = document.getElementById('jam');
   var queueEl = document.getElementById('queue');
   var baysEl = document.getElementById('bays');
@@ -108,7 +114,7 @@
   }
 
   function load() {
-    var lvl = BO.generate(level);
+    var lvl = DAILY ? BO.generate(6, PA.dailySeed('busout')) : BO.generate(level);
     state = {
       jam: lvl.jam,
       bays: new Array(lvl.bays).fill(null),
@@ -123,7 +129,8 @@
     overlay.classList.remove('show');
     renderAll();
     updateHud();
-    PA.banner('Level ' + level);
+    if (window.Metrics) Metrics.ev('busout', 'play');
+    PA.banner(DAILY ? '📅 Daily route' : 'Level ' + level);
     SFX.whoosh();
   }
 
@@ -389,19 +396,32 @@
       : Story.flavor('busout');
     var saved = Store.get('busout', { level: 1 });
     if (level + 1 > (saved.level || 1)) Store.set('busout', { level: level + 1 });
+    document.getElementById('ov-cast').innerHTML = Cast.row('busout', 'win');
+    if (DAILY && !PA.dailyIsDone('busout')) {
+      PA.dailyMark('busout', s);
+      setTimeout(function () { showToast('📅 Daily done! New route tomorrow.'); }, 800);
+    }
+    PA.afterWin('busout', s);
     overlay.classList.add('show');
     PA.celebrate();
     SFX.win();
   }
 
   function dead() {
-    document.getElementById('ov-title').textContent = 'Dead end 😵';
+    var waiting = state.queue.length;
+    var near = waiting <= 2; /* near miss: almost there — the hook is "one more try" */
+    document.getElementById('ov-title').textContent = near ? 'SO CLOSE! 😤' : 'Dead end 😵';
     document.getElementById('ov-stars').innerHTML = '';
-    document.getElementById('ov-text').textContent = 'No bus can move and no one can board. Restart and try another order.';
+    document.getElementById('ov-text').textContent = near
+      ? 'Only ' + waiting + ' rider' + (waiting === 1 ? '' : 's') + ' left waiting. One more try?'
+      : 'No bus can move and no one can board. Restart and try another order.';
     document.getElementById('ov-story').innerHTML = Story.flavor('busout');
+    document.getElementById('ov-cast').innerHTML = near ? Cast.row('busout', 'near') : '';
+    if (near && window.Metrics) Metrics.ev('busout', 'near');
     document.getElementById('ov-next').style.display = 'none';
     overlay.classList.add('show');
     SFX.lose();
+    if (window.Badges) { try { Badges.check(); } catch (e) {} }
   }
 
   document.getElementById('btn-hint').addEventListener('click', function () {
