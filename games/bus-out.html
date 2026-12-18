@@ -44,6 +44,7 @@
 <script src="../js/story.js"></script>
 <script src="../js/toons.js"></script>
 <script src="../js/toon-audio.js"></script>
+<script src="../js/juice.js"></script>
 <script src="../js/bus-out-logic.js"></script>
 <script>
 (function () {
@@ -121,10 +122,12 @@
     overlay.classList.remove('show');
     renderAll();
     updateHud();
+    PA.banner('Level ' + level);
   }
 
   function updateHud() {
-    hud.textContent = 'Lv ' + level + ' · ' + state.queue.length + ' waiting';
+    var text = 'Lv ' + level + ' · ' + state.queue.length + ' waiting';
+    if (text !== hud.textContent) { hud.textContent = text; PA.popEl(hud); }
   }
 
   function renderAll() {
@@ -262,7 +265,8 @@
   }
 
   function updateHudCount(n) {
-    hud.textContent = 'Lv ' + level + ' · ' + n + ' waiting';
+    var text = 'Lv ' + level + ' · ' + n + ' waiting';
+    if (text !== hud.textContent) { hud.textContent = text; PA.popEl(hud); }
   }
 
   function playEvents(events, gen, done) {
@@ -382,6 +386,7 @@
     var saved = Store.get('busout', { level: 1 });
     if (level + 1 > (saved.level || 1)) Store.set('busout', { level: level + 1 });
     overlay.classList.add('show');
+    PA.celebrate();
   }
 
   function dead() {

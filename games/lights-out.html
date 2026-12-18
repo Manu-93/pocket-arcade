@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#eef1fa">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-touch-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="../css/style.css">
@@ -40,14 +40,17 @@
 <script src="../js/story.js"></script>
 <script src="../js/toons.js"></script>
 <script src="../js/toon-audio.js"></script>
+<script src="../js/juice.js"></script>
 <script>
 (function () {
   'use strict';
   var N = 5;
   var gridEl = document.getElementById('grid');
+  var hud = document.getElementById('hud');
   var overlay = document.getElementById('overlay');
   var level = Store.get('lights', { level: 1 }).level || 1;
-  var cells, taps, par, won;
+  var cells, cellEls, taps, par, won;
+  var lastHud = '';
 
   function idx(r, c) { return r * N + c; }
 
@@ -73,30 +76,63 @@
     });
   }
 
+  /* Build the 25 cells once per level; they persist so taps can animate
+   * in place instead of rebuilding the DOM. */
+  function buildBoard() {
+    gridEl.innerHTML = '';
+    gridEl.style.gridTemplateColumns = 'repeat(' + N + ', 1fr)';
+    cellEls = [];
+    cells.forEach(function (on, s) {
+      var r = Math.floor(s / N), c = s % N;
+      var b = document.createElement('button');
+      b.className = 'lcell' + (on ? ' on' : '') + ' build';
+      b.style.animationDelay = ((r + c) * 45) + 'ms'; // diagonal build-in wave
+      b.setAttribute('aria-label', 'light ' + s);
+      b.addEventListener('click', function () { tap(s); });
+      gridEl.appendChild(b);
+      cellEls[s] = b;
+    });
+  }
+
   function load() {
     won = false;
     taps = 0;
     overlay.classList.remove('show');
     scramble();
-    render();
+    buildBoard();
     updateHud();
+    PA.banner('Level ' + level);
   }
 
   function updateHud() {
     var on = cells.filter(Boolean).length;
-    hud.textContent = 'Lv ' + level + ' · ' + on + ' on';
+    var text = 'Lv ' + level + ' · ' + on + ' on';
+    if (text !== lastHud) {
+      hud.textContent = text;
+      PA.popEl(hud);
+      lastHud = text;
+    }
     document.getElementById('meta').textContent = 'Taps: ' + taps + ' · Par: ' + par + ' — switch every light off.';
   }
 
-  function render() {
-    gridEl.innerHTML = '';
-    gridEl.style.gridTemplateColumns = 'repeat(' + N + ', 1fr)';
-    cells.forEach(function (on, s) {
-      var b = document.createElement('button');
-      b.className = 'lcell' + (on ? ' on' : '');
-      b.setAttribute('aria-label', 'light ' + s);
-      b.addEventListener('click', function () { tap(s); });
-      gridEl.appendChild(b);
+  /* Tap animation: the tapped cell flips first, its neighbours follow
+   * one beat later — a little wave radiating from the touch point. */
+  function flipWave(s) {
+    var r = Math.floor(s / N), c = s % N;
+    var group = [[s, 0]];
+    if (r > 0) group.push([idx(r - 1, c), 1]);
+    if (r < N - 1) group.push([idx(r + 1, c), 1]);
+    if (c > 0) group.push([idx(r, c - 1), 1]);
+    if (c < N - 1) group.push([idx(r, c + 1), 1]);
+    group.forEach(function (g) {
+      var el = cellEls[g[0]];
+      if (!el) return;
+      setTimeout(function () {
+        el.classList.toggle('on', !!cells[g[0]]);
+        el.classList.remove('flip');
+        void el.offsetWidth;
+        el.classList.add('flip');
+      }, g[1] * 60);
     });
   }
 
@@ -104,7 +140,7 @@
     if (won) return;
     toggleAt(s);
     taps++;
-    render();
+    flipWave(s);
     updateHud();
     if (!cells.some(Boolean)) win();
   }
@@ -117,17 +153,30 @@
 
   function win() {
     won = true;
-    var s = stars();
-    document.getElementById('ov-title').textContent = 'All out! 💡';
-    document.getElementById('ov-stars').innerHTML = starsHtml(s);
-    document.getElementById('ov-text').textContent = 'Taps: ' + taps + ' · Par: ' + par + (s === 3 ? ' — perfect!' : '');
-    var beat = Story.beat('lights', level);
-    document.getElementById('ov-story').innerHTML = beat
-      ? '<b>' + beat.title + '</b>' + beat.text
-      : Story.flavor('lights');
-    var saved = Store.get('lights', { level: 1 });
-    if (level + 1 > (saved.level || 1)) Store.set('lights', { level: level + 1 });
-    overlay.classList.add('show');
+    // Cascade: every light pulses in a diagonal wave, then the panel.
+    for (var s = 0; s < N * N; s++) {
+      (function (el, d) {
+        setTimeout(function () {
+          el.classList.remove('wave');
+          void el.offsetWidth;
+          el.classList.add('wave');
+        }, d);
+      })(cellEls[s], (Math.floor(s / N) + (s % N)) * 55);
+    }
+    var s2 = stars();
+    setTimeout(function () {
+      document.getElementById('ov-title').textContent = 'All out! 💡';
+      document.getElementById('ov-stars').innerHTML = starsHtml(s2);
+      document.getElementById('ov-text').textContent = 'Taps: ' + taps + ' · Par: ' + par + (s2 === 3 ? ' — perfect!' : '');
+      var beat = Story.beat('lights', level);
+      document.getElementById('ov-story').innerHTML = beat
+        ? '<b>' + beat.title + '</b>' + beat.text
+        : Story.flavor('lights');
+      var saved = Store.get('lights', { level: 1 });
+      if (level + 1 > (saved.level || 1)) Store.set('lights', { level: level + 1 });
+      overlay.classList.add('show');
+      PA.celebrate();
+    }, N * 2 * 55 + 380);
   }
 
   document.getElementById('btn-restart').addEventListener('click', load);

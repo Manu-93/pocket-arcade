@@ -44,14 +44,18 @@
 <script src="../js/story.js"></script>
 <script src="../js/toons.js"></script>
 <script src="../js/toon-audio.js"></script>
+<script src="../js/juice.js"></script>
 <script>
 (function () {
   'use strict';
   var N = 4;
   var boardEl = document.getElementById('board');
   var overlay = document.getElementById('overlay');
-  var grid, score, best = Store.get('g2048', 0), nextId = 1, won = false, over = false;
-  var tileEls = {};
+  var scoreEl = document.getElementById('score');
+  var bestEl = document.getElementById('best');
+  var grid, score, best = Store.get('g2048', 0), nextId = 1, over = false, busy = false;
+  var tileEls = {}; // id -> element. Tiles persist across moves, so the CSS
+                    // transform transition gives us a real slide animation.
 
   var FACE = {
     2: ['#fdf6e6', '#776a52'], 4: ['#f7e3ae', '#776a52'], 8: ['#5eeb8c', '#08221f'],
@@ -61,26 +65,9 @@
     8192: ['#8b5cf6', '#fff']
   };
 
-  function newGame() {
-    grid = [];
-    for (var r = 0; r < N; r++) { grid.push(new Array(N).fill(null)); }
-    score = 0; won = false; over = false;
-    overlay.classList.remove('show');
-    addTile(); addTile();
-    render();
-  }
-
-  function addTile() {
-    var empty = [];
-    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (!grid[r][c]) empty.push([r, c]);
-    if (!empty.length) return;
-    var cell = empty[Math.floor(Math.random() * empty.length)];
-    grid[cell[0]][cell[1]] = { id: nextId++, val: Math.random() < 0.9 ? 2 : 4, fresh: true };
-  }
-
-  function render() {
+  /* Static grid background, built once. */
+  function buildGrid() {
     var pct = 100 / N;
-    boardEl.innerHTML = '';
     boardEl.style.width = 'min(92vw, 420px)';
     boardEl.style.aspectRatio = '1';
     for (var r = 0; r < N; r++) {
@@ -94,56 +81,83 @@
         boardEl.appendChild(g);
       }
     }
-    tileEls = {};
-    for (var r2 = 0; r2 < N; r2++) {
-      for (var c2 = 0; c2 < N; c2++) {
-        var t = grid[r2][c2];
-        if (t) boardEl.appendChild(tileEl(t, r2, c2));
-      }
-    }
-    document.getElementById('score').textContent = score;
-    document.getElementById('best').textContent = best;
-    document.getElementById('hud').textContent = 'Best ' + best;
   }
 
-  function tileEl(t, r, c) {
+  function posTransform(r, c) {
+    return 'translate(calc(' + c + ' * (100% + 8px)), calc(' + r + ' * (100% + 8px)))';
+  }
+
+  function paintFace(el, val) {
+    var colors = FACE[val] || ['#e8eaf2', '#12141f'];
+    var face = el.firstChild;
+    face.style.background = colors[0];
+    face.style.color = colors[1];
+    face.style.fontSize = (val >= 1024 ? 16 : val >= 128 ? 20 : 24) + 'px';
+    face.textContent = val;
+  }
+
+  function addTile(delay) {
+    var empty = [];
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (!grid[r][c]) empty.push([r, c]);
+    if (!empty.length) return;
+    var cell = empty[Math.floor(Math.random() * empty.length)];
+    var t = { id: nextId++, val: Math.random() < 0.9 ? 2 : 4 };
+    grid[cell[0]][cell[1]] = t;
     var pct = 100 / N;
     var el = document.createElement('div');
-    el.className = 'tile2048' + (t.fresh ? ' pop' : '') + (t.merged ? ' merged' : '');
+    el.className = 'tile2048 pop';
     el.style.left = '4px';
     el.style.top = '4px';
     el.style.width = 'calc(' + pct + '% - 8px)';
     el.style.height = 'calc(' + pct + '% - 8px)';
-    el.style.transform = 'translate(calc(' + c + ' * (100% + 8px)), calc(' + r + ' * (100% + 8px)))';
-    var colors = FACE[t.val] || ['#e8eaf2', '#12141f'];
+    el.style.transform = posTransform(cell[0], cell[1]);
+    if (delay) el.style.animationDelay = delay + 'ms';
     var face = document.createElement('div');
     face.className = 'face';
-    face.style.background = colors[0];
-    face.style.color = colors[1];
-    face.style.fontSize = (t.val >= 1024 ? 16 : t.val >= 128 ? 20 : 24) + 'px';
-    face.textContent = t.val;
     el.appendChild(face);
-    t.fresh = false; t.merged = false;
+    paintFace(el, t.val);
     tileEls[t.id] = el;
-    return el;
+    boardEl.appendChild(el);
   }
 
-  /* Pure slide: returns result slots + gained score, mutates nothing. */
-  function slidePure(line) {
-    var tiles = line.filter(Boolean);
-    var out = [];
-    var gained = 0;
-    for (var i = 0; i < tiles.length; i++) {
-      if (i + 1 < tiles.length && tiles[i].val === tiles[i + 1].val) {
-        out.push({ val: tiles[i].val * 2, merged: true });
-        gained += tiles[i].val * 2;
-        i++;
+  function newGame() {
+    grid = [];
+    for (var r = 0; r < N; r++) { grid.push(new Array(N).fill(null)); }
+    score = 0; over = false; busy = false;
+    overlay.classList.remove('show');
+    boardEl.classList.remove('over');
+    Object.keys(tileEls).forEach(function (id) { tileEls[id].remove(); });
+    tileEls = {};
+    scoreEl.textContent = '0';
+    bestEl.textContent = best;
+    document.getElementById('hud').textContent = 'Best ' + best;
+    addTile(0); addTile(110); // starting tiles pop in one after the other
+  }
+
+  /* Slide one line (already ordered far-edge-first toward the move
+   * direction). Returns per-tile destinations so the DOM can animate:
+   * order: [{id, val, to, absorbed?}], merges: [{survivorId, absorbedId, val, pos}] */
+  function slideLine(tiles) {
+    var order = [], merges = [], gained = 0, moved = false;
+    var pos = 0, i = 0;
+    while (i < tiles.length) {
+      var t = tiles[i];
+      if (!t) { i++; continue; }
+      order.push({ id: t.id, val: t.val, to: pos });
+      if (i + 1 < tiles.length && tiles[i + 1] && tiles[i + 1].val === t.val) {
+        order.push({ id: tiles[i + 1].id, val: t.val, to: pos, absorbed: true });
+        merges.push({ survivorId: t.id, absorbedId: tiles[i + 1].id, val: t.val * 2, pos: pos });
+        gained += t.val * 2;
+        moved = true;
+        pos++;
+        i += 2;
       } else {
-        out.push({ val: tiles[i].val, merged: false });
+        if (i !== pos) moved = true;
+        pos++;
+        i++;
       }
     }
-    while (out.length < N) out.push(null);
-    return { out: out, gained: gained };
+    return { order: order, merges: merges, gained: gained, moved: moved };
   }
 
   /* Lines ordered from the far side to the direction of movement. */
@@ -160,41 +174,124 @@
     return lines;
   }
 
+  function cellCenter(r, c) {
+    var rect = boardEl.getBoundingClientRect();
+    return {
+      x: rect.left + (c + 0.5) * rect.width / N,
+      y: rect.top + (r + 0.5) * rect.height / N
+    };
+  }
+
+  function ringAt(r, c) {
+    if (PA.reduced) return;
+    var pct = 100 / N;
+    var ring = document.createElement('div');
+    ring.className = 'mergering';
+    ring.style.left = 'calc(' + (c * pct) + '% + 4px)';
+    ring.style.top = 'calc(' + (r * pct) + '% + 4px)';
+    ring.style.width = 'calc(' + pct + '% - 8px)';
+    ring.style.height = 'calc(' + pct + '% - 8px)';
+    boardEl.appendChild(ring);
+    setTimeout(function () { ring.remove(); }, 500);
+  }
+
+  function nudge(dr, dc) {
+    if (PA.reduced) return;
+    boardEl.style.setProperty('--nx', (dc * 10) + 'px');
+    boardEl.style.setProperty('--ny', (dr * 10) + 'px');
+    boardEl.classList.remove('nudge');
+    void boardEl.offsetWidth;
+    boardEl.classList.add('nudge');
+  }
+
+  /* Count-up animation for the score. */
+  function tickScore() {
+    PA.popEl(scoreEl);
+    var to = score;
+    var from = parseInt(scoreEl.textContent, 10) || 0;
+    if (PA.reduced || from === to) { scoreEl.textContent = to; return; }
+    var t0 = performance.now();
+    (function step(t) {
+      var p = Math.min(1, (t - t0) / 320);
+      scoreEl.textContent = Math.round(from + (to - from) * p);
+      if (p < 1) requestAnimationFrame(step);
+    })(t0);
+  }
+
   function move(dr, dc) {
-    if (over) return;
+    if (over || busy) return;
     var lines = linesFor(dr, dc);
     var results = lines.map(function (line) {
-      return slidePure(line.map(function (p) { return grid[p[0]][p[1]]; }));
+      return slideLine(line.map(function (p) { return grid[p[0]][p[1]]; }));
     });
-    var changed = false;
-    lines.forEach(function (line, li) {
-      line.forEach(function (p, k) {
-        var oldT = grid[p[0]][p[1]];
-        var res = results[li].out[k];
-        if ((oldT ? oldT.val : 0) !== (res ? res.val : 0)) changed = true;
-      });
-    });
-    if (!changed) return;
+    var anyMoved = results.some(function (res) { return res.moved; });
+    if (!anyMoved) { nudge(dr, dc); return; }
+
+    busy = true;
     var newGrid = [];
     for (var q = 0; q < N; q++) newGrid.push(new Array(N).fill(null));
-    var gainedTotal = 0;
+    var gainedTotal = 0, hitWin = false;
+    var allMerges = []; // {merge, cell:[r,c]}
+
     lines.forEach(function (line, li) {
-      gainedTotal += results[li].gained;
-      line.forEach(function (p, k) {
-        var res = results[li].out[k];
-        if (!res) return;
-        if (res.val === 2048) won = true;
-        newGrid[p[0]][p[1]] = { id: nextId++, val: res.val, fresh: false, merged: res.merged };
+      var res = results[li];
+      gainedTotal += res.gained;
+      res.merges.forEach(function (m) { allMerges.push({ m: m, cell: line[m.pos] }); });
+      res.order.forEach(function (o) {
+        var el = tileEls[o.id];
+        var to = line[o.to];
+        if (el) el.style.transform = posTransform(to[0], to[1]); // slides via CSS
+        if (!o.absorbed) newGrid[to[0]][to[1]] = { id: o.id, val: o.val };
       });
     });
-    score += gainedTotal;
+
+    // Final values (merges double the survivor), then commit state.
+    var finalVals = {};
+    lines.forEach(function (line, li) {
+      var res = results[li];
+      res.order.forEach(function (o) { finalVals[o.id] = o.val; });
+      res.merges.forEach(function (m) {
+        finalVals[m.survivorId] = m.val;
+        if (m.val === 2048) hitWin = true;
+      });
+    });
+    // Commit state: newGrid holds pre-merge values; apply final (doubled) ones.
     grid = newGrid;
-    addTile();
-    render();
-    var sb = Story.scoreBeat(score);
-    if (sb) showToast('📖 ' + sb.title + ' — ' + sb.text, 3600);
-    if (won && !over) { showWin(); return; }
-    if (isGameOver()) { over = true; showOver(); }
+    for (var r2 = 0; r2 < N; r2++) for (var c2 = 0; c2 < N; c2++) {
+      if (grid[r2][c2]) grid[r2][c2].val = finalVals[grid[r2][c2].id];
+    }
+    score += gainedTotal;
+    tickScore();
+
+    var delay = PA.reduced ? 0 : 130; // let the slide finish first
+    setTimeout(function () {
+      // Absorbed tiles vanish; survivors upgrade with a burst + ring + float text.
+      allMerges.forEach(function (pair) {
+        var m = pair.m, cell = pair.cell;
+        var absEl = tileEls[m.absorbedId];
+        if (absEl) { absEl.remove(); delete tileEls[m.absorbedId]; }
+        var surEl = tileEls[m.survivorId];
+        if (surEl) {
+          paintFace(surEl, m.val);
+          surEl.classList.remove('merged');
+          void surEl.offsetWidth;
+          surEl.classList.add('merged');
+          ringAt(cell[0], cell[1]);
+          var p = cellCenter(cell[0], cell[1]);
+          PA.floatText(p.x, p.y, '+' + m.val);
+        }
+      });
+      addTile(0);
+      busy = false;
+      var sb = Story.scoreBeat(score);
+      if (sb) showToast('📖 ' + sb.title + ' — ' + sb.text, 3600);
+      if (hitWin) { setTimeout(showWin, 420); return; }
+      if (isGameOver()) {
+        over = true;
+        boardEl.classList.add('over'); // shake, then overlay
+        setTimeout(showOver, 550);
+      }
+    }, delay);
   }
 
   function isGameOver() {
@@ -211,10 +308,11 @@
 
   function saveBest() {
     if (score > best) { best = score; Store.set('g2048', best); }
+    bestEl.textContent = best;
+    document.getElementById('hud').textContent = 'Best ' + best;
   }
 
   function showWin() {
-    won = false; // let them keep going
     saveBest();
     document.getElementById('ov-title').textContent = '2048! 🏆';
     document.getElementById('ov-stars').innerHTML = '';
@@ -222,6 +320,7 @@
     document.getElementById('ov-story').innerHTML = Story.flavor('g2048');
     document.getElementById('ov-continue').style.display = '';
     overlay.classList.add('show');
+    PA.celebrate();
   }
 
   function showOver() {
@@ -258,6 +357,7 @@
   document.getElementById('ov-new').addEventListener('click', newGame);
   document.getElementById('ov-continue').addEventListener('click', function () { overlay.classList.remove('show'); });
 
+  buildGrid();
   Story.intro('g2048');
   newGame();
 })();

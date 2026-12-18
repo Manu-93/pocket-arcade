@@ -41,6 +41,7 @@
 <script src="../js/story.js"></script>
 <script src="../js/toons.js"></script>
 <script src="../js/toon-audio.js"></script>
+<script src="../js/juice.js"></script>
 <script src="../js/parking-jam-logic.js"></script>
 <script>
 (function () {
@@ -87,10 +88,12 @@
     overlay.classList.remove('show');
     render();
     updateHud();
+    PA.banner('Level ' + level);
   }
 
   function updateHud() {
-    hud.textContent = 'Lv ' + level + ' · ' + cars.length + ' left';
+    var text = 'Lv ' + level + ' · ' + cars.length + ' left';
+    if (text !== hud.textContent) { hud.textContent = text; PA.popEl(hud); }
   }
 
   function render() {
@@ -192,6 +195,7 @@
     var saved = Store.get('parking', { level: 1 });
     if (level + 1 > (saved.level || 1)) Store.set('parking', { level: level + 1 });
     overlay.classList.add('show');
+    PA.celebrate();
   }
 
   document.getElementById('btn-hint').addEventListener('click', function () {
