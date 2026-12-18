@@ -71,9 +71,9 @@
     <div class="cup-row" id="cup-row"></div>
     <div class="daily-streak-line" id="daily-streak"></div>
   </div>
-  <div class="meta-card">
+  <div class="meta-card" id="hook-card" hidden>
     <span class="card-icon">📊</span>
-    <span class="card-name">Hook Index</span>
+    <span class="card-name">Hook Index <small style="font-weight:400">(dev only)</small></span>
     <div id="hook-box"></div>
   </div>
   <div class="meta-card">
@@ -158,6 +158,8 @@
   }
   paintDaily();
   Metrics.render(document.getElementById('hook-box'));
+  /* Hook Index is a developer KPI, not player-facing: shown only with ?dev=1 */
+  if (/[?&]dev=1/.test(location.search)) document.getElementById('hook-card').hidden = false;
   Badges.render(document.getElementById('trophy-box'));
   City.render(document.getElementById('city-map'));
 
