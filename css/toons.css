@@ -1,0 +1,261 @@
+/* Sunny City Toons — cartoon story scenes + player chrome.
+ * Scenes are authored on a 320x200 design grid; js/toons.js scales the
+ * stage box to fit its container. Pure CSS keyframe animation. */
+
+/* ---------- player chrome ---------- */
+.toon-overlay .toon-panel { width: min(94vw, 430px); padding: 18px 18px 16px; }
+.toon-panel.enter { animation: toonEnter .35s cubic-bezier(.2,1.3,.4,1); }
+@keyframes toonEnter { from { transform: scale(.85) translateY(16px); opacity: 0; } }
+
+.toon-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.toon-head span { font-size: 17px; font-weight: 800; text-align: left; }
+.toon-x, .toon-snd {
+  background: none; border: none; font-size: 17px; color: var(--muted);
+  padding: 4px 8px; cursor: pointer;
+}
+
+.toon-caption {
+  margin: 12px auto 10px; padding: 10px 14px; max-width: 92%;
+  background: var(--card); border: 2px solid var(--line); border-radius: 14px;
+  font-size: 14px; line-height: 1.45; color: var(--text); position: relative;
+}
+.toon-caption::before {
+  content: ''; position: absolute; top: -9px; left: 50%; transform: translateX(-50%) rotate(45deg);
+  width: 14px; height: 14px; background: var(--card);
+  border-left: 2px solid var(--line); border-top: 2px solid var(--line);
+}
+.toon-caption.pop { animation: capPop .4s cubic-bezier(.2,1.4,.4,1); }
+@keyframes capPop { from { transform: scale(.8); opacity: 0; } }
+
+.toon-dots { display: flex; justify-content: center; gap: 6px; margin: 4px 0 12px; }
+.toon-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); transition: all .25s; }
+.toon-dot.on { background: #4ecdc4; transform: scale(1.3); }
+
+.toon-controls { display: flex; justify-content: center; gap: 10px; }
+.toon-controls .btn { margin: 0; }
+
+/* ---------- stage ---------- */
+.toon-stage-wrap { width: 100%; position: relative; overflow: hidden; border-radius: 14px; border: 1px solid var(--line); }
+.toon-stage { width: 320px; height: 200px; transform-origin: 0 0; position: relative; overflow: hidden; }
+
+/* scene backgrounds (scene-<key>; kept distinct from element classes
+   like .ts-bus / .ts-hotel to avoid collisions) */
+.scene-city   { background: linear-gradient(#aee3ff, #e8f7ff); }
+.scene-bus    { background: linear-gradient(#aee3ff, #dff3ff); }
+.scene-park   { background: #d7dde8; }
+.scene-grid   { background: linear-gradient(#ffe9f3, #fff6e9); }
+.scene-hotel  { background: linear-gradient(#8ea6e8, #d9b8e8); }
+.scene-finale { background: linear-gradient(#ffe66d, #fff3c4); }
+
+/* ============ CITY / FINALE shared ============ */
+.ts-sun {
+  position: absolute; top: 14px; right: 20px; width: 44px; height: 44px; border-radius: 50%;
+  background: radial-gradient(circle, #fff3b0, #ffd23f);
+  animation: sunPulse 3s ease-in-out infinite;
+}
+@keyframes sunPulse { 50% { box-shadow: 0 0 26px 8px #ffd23f88; } }
+
+.ts-cloud { position: absolute; font-size: 26px; animation: drift linear infinite; }
+.ts-c1 { top: 16px; animation-duration: 14s; }
+.ts-c2 { top: 46px; animation-duration: 21s; animation-delay: -9s; }
+@keyframes drift { from { transform: translateX(-44px); } to { transform: translateX(364px); } }
+
+.ts-skyline {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 92px;
+  display: flex; align-items: flex-end; gap: 6px; padding: 0 14px;
+}
+.ts-bld {
+  flex: 1; border-radius: 6px 6px 0 0;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.45) 0 4px, transparent 4px 10px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.28) 0 4px, transparent 4px 11px);
+}
+.ts-b1 { height: 55px; background-color: #5b8def; }
+.ts-b2 { height: 82px; background-color: #ff8fab; }
+.ts-b3 { height: 64px; background-color: #ffd23f; }
+.ts-b4 { height: 90px; background-color: #4ecdc4; }
+.ts-b5 { height: 48px; background-color: #a78bfa; }
+
+.ts-districts { position: absolute; top: 62px; left: 0; right: 0; display: flex; justify-content: space-around; font-size: 24px; }
+.ts-d { display: inline-block; animation: bob 2.2s ease-in-out infinite; }
+.ts-d1 { animation-delay: 0s; } .ts-d2 { animation-delay: .4s; }
+.ts-d3 { animation-delay: .8s; } .ts-d4 { animation-delay: 1.2s; }
+@keyframes bob { 50% { transform: translateY(-9px); } }
+
+/* finale extras */
+.ts-skyline-lit .ts-bld { filter: brightness(1.12) saturate(1.2); box-shadow: 0 0 16px #ffdc6488; }
+.ts-hero {
+  position: absolute; bottom: 6px; left: 50%; margin-left: -20px; font-size: 40px;
+  animation: heroBob 1.6s ease-in-out infinite;
+}
+@keyframes heroBob { 50% { transform: translateY(-8px) rotate(-4deg); } }
+.ts-confetti { position: absolute; top: -24px; font-size: 20px; animation: confFall 3.2s linear infinite; }
+.ts-cf1 { left: 40px; } .ts-cf2 { left: 120px; animation-delay: .8s; }
+.ts-cf3 { left: 200px; animation-delay: 1.6s; } .ts-cf4 { left: 264px; animation-delay: 2.4s; }
+@keyframes confFall {
+  from { transform: translateY(0) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  to { transform: translateY(230px) rotate(340deg); opacity: 0; }
+}
+
+/* ============ BUS ============ */
+.ts-road { position: absolute; bottom: 0; left: 0; right: 0; height: 46px; background: #8d99ae; }
+.ts-road::after {
+  content: ''; position: absolute; top: 20px; left: 0; right: 0; height: 4px;
+  background: repeating-linear-gradient(90deg, #fff 0 14px, transparent 14px 30px);
+  opacity: .8;
+}
+.ts-bus { position: absolute; bottom: 24px; width: 76px; height: 42px; border-radius: 10px 12px 8px 8px; }
+.ts-buswin { position: absolute; top: 6px; left: 8px; right: 8px; height: 15px; background: #cfe9ff; border-radius: 4px; }
+.ts-wheel { position: absolute; bottom: -6px; width: 15px; height: 15px; border-radius: 50%; background: #2b2d42; border: 3px solid #6c757d; box-sizing: border-box; }
+.ts-w1 { left: 9px; } .ts-w2 { right: 9px; }
+.ts-busA { left: 14px; background: #4ecdc4; }
+.ts-busB { left: 98px; background: #ff6b6b; }
+.ts-busC { left: 182px; background: #ffd23f; animation: busEscape 6s ease-in-out infinite; }
+@keyframes busEscape {
+  0% { transform: translateX(0); opacity: 0; }
+  5% { opacity: 1; }
+  30% { transform: translateX(0); }
+  36% { transform: translateX(-8px); }
+  80% { transform: translateX(200px); opacity: 1; }
+  88% { transform: translateX(200px); opacity: 0; }
+  100% { transform: translateX(0); opacity: 0; }
+}
+.ts-pax { position: absolute; bottom: 28px; font-size: 20px; animation: bob 1.8s ease-in-out infinite; }
+.ts-paxA { left: 198px; } .ts-paxB { left: 222px; animation-delay: .5s; } .ts-paxC { left: 246px; animation-delay: 1s; }
+.ts-honk { position: absolute; bottom: 72px; font-size: 15px; animation: honkPop 1.3s ease-in-out infinite; }
+.ts-honkA { left: 42px; } .ts-honkB { left: 126px; animation-delay: .65s; }
+@keyframes honkPop { 0%, 60%, 100% { transform: scale(0); opacity: 0; } 25% { transform: scale(1.2); opacity: 1; } 40% { transform: scale(1); opacity: 1; } }
+
+/* ============ PARKING ============ */
+.ts-lot {
+  position: absolute; inset: 14px; border-radius: 10px; background: #aab4c8;
+  background-image: repeating-linear-gradient(90deg, transparent 0 72px, rgba(255,255,255,.75) 72px 75px);
+}
+.ts-tcar { position: absolute; width: 58px; height: 30px; border-radius: 8px; }
+.ts-tcar::after {
+  content: ''; position: absolute; top: 5px; left: 10px; right: 10px; height: 8px;
+  background: rgba(255,255,255,.4); border-radius: 4px;
+}
+.ts-tw { position: absolute; bottom: -4px; width: 13px; height: 13px; border-radius: 50%; background: #2b2d42; }
+.ts-tw1 { left: 7px; } .ts-tw2 { right: 7px; }
+.ts-tc1 { left: 26px; top: 38px; background: #ff6b6b; }
+.ts-tc3 { left: 26px; top: 122px; background: #06d6a0; }
+.ts-freecar {
+  left: 152px; top: 82px; background: #4ea8de;
+  animation: carEscape 6s ease-in-out infinite, carGlow 1.4s ease-in-out infinite;
+}
+@keyframes carEscape {
+  0% { transform: translateX(0); opacity: 0; }
+  5% { opacity: 1; }
+  34% { transform: translateX(0); }
+  40% { transform: translateX(-5px); }
+  82% { transform: translateX(150px); opacity: 1; }
+  90% { transform: translateX(150px); opacity: 0; }
+  100% { transform: translateX(0); opacity: 0; }
+}
+@keyframes carGlow { 50% { box-shadow: 0 0 16px 5px #ffe66dcc; } }
+.ts-finger {
+  position: absolute; left: 172px; top: 98px; font-size: 22px; opacity: 0;
+  animation: fingerTap 6s ease-in-out infinite;
+}
+@keyframes fingerTap {
+  0%, 26% { opacity: 0; transform: translateY(0) scale(1); }
+  30% { opacity: 1; }
+  34% { transform: translateY(7px) scale(.88); }
+  38% { transform: translateY(0) scale(1); opacity: 1; }
+  44% { opacity: 0; }
+  100% { opacity: 0; }
+}
+.ts-exit { position: absolute; right: 8px; top: 84px; font-size: 20px; animation: exitBlink 1.4s ease-in-out infinite; }
+@keyframes exitBlink { 50% { opacity: .25; transform: translateX(4px); } }
+
+/* ============ GRID / 2048 ============ */
+.ts-board {
+  position: absolute; left: 50%; top: 50%; margin: -75px 0 0 -75px;
+  width: 150px; height: 150px; display: grid;
+  grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px;
+}
+.ts-cell { background: #eed7a8; border-radius: 8px; }
+.ts-tile {
+  position: absolute; top: 28px; width: 66px; height: 66px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 900; font-size: 30px; color: #fff;
+}
+/* Board sits at (85,25) 150x150 with 72px cells + 6px gap; tiles align
+ * to the TOP ROW cells: TL = left 88, TR = left 166 (both top 28). */
+.ts-tileA { left: 88px; background: #4ea8de; animation: tileInA 5s ease-in-out infinite; }
+.ts-tileB { left: 166px; background: #4ea8de; animation: tileInB 5s ease-in-out infinite; }
+@keyframes tileInA {
+  0% { transform: translateX(0) scale(.6); opacity: 0; }
+  8% { transform: translateX(0) scale(1); opacity: 1; }
+  34% { transform: translateX(0) scale(1); opacity: 1; }
+  48% { transform: translateX(78px) scale(1); opacity: 1; }
+  52% { transform: translateX(78px) scale(.5); opacity: 0; }
+  92% { transform: translateX(0) scale(.6); opacity: 0; }
+  100% { transform: translateX(0) scale(.6); opacity: 0; }
+}
+@keyframes tileInB {
+  0%, 10% { transform: translateX(150px) scale(.6); opacity: 0; }
+  26% { transform: translateX(0) scale(1); opacity: 1; }
+  48% { transform: translateX(0) scale(1); opacity: 1; }
+  54% { transform: translateX(0) scale(.5); opacity: 0; }
+  100% { transform: translateX(150px) scale(.6); opacity: 0; }
+}
+.ts-tileM { left: 166px; background: #ffd23f; color: #7a5b00; animation: tilePop 5s ease-out infinite; }
+@keyframes tilePop {
+  0%, 50% { transform: scale(0); opacity: 0; }
+  57% { transform: scale(1.3); opacity: 1; }
+  64% { transform: scale(1); }
+  88% { transform: scale(1); opacity: 1; }
+  95% { transform: scale(.6); opacity: 0; }
+  100% { transform: scale(0); opacity: 0; }
+}
+.ts-spark { position: absolute; left: 186px; top: 6px; font-size: 22px; opacity: 0; animation: sparkPop 5s ease-out infinite; }
+@keyframes sparkPop {
+  0%, 50% { opacity: 0; transform: scale(0); }
+  57% { opacity: 1; transform: scale(1.3) translateY(-4px); }
+  66% { opacity: 0; transform: scale(.7) translateY(-14px); }
+  100% { opacity: 0; }
+}
+
+/* ============ HOTEL / LIGHTS OUT ============ */
+.ts-hotel {
+  position: absolute; left: 50%; bottom: 0; margin-left: -95px;
+  width: 190px; height: 152px; background: #e07a5f; border-radius: 12px 12px 0 0;
+}
+.ts-win {
+  position: absolute; width: 34px; height: 30px; border-radius: 5px;
+  background: #ffd23f; box-shadow: 0 0 12px #ffd23fcc;
+  animation: winOff 8s linear infinite;
+}
+.ts-wi1 { left: 14px; top: 18px; } .ts-wi2 { left: 78px; top: 18px; } .ts-wi3 { left: 142px; top: 18px; }
+.ts-wi4 { left: 14px; top: 66px; } .ts-wi5 { left: 78px; top: 66px; } .ts-wi6 { left: 142px; top: 66px; }
+@keyframes winOff {
+  0% { opacity: 1; } 8% { opacity: .35; } 14% { opacity: 1; } 22% { opacity: .3; }
+  28% { opacity: 1; } 36% { opacity: .45; } 42% { opacity: 1; }
+  50% { opacity: 0; } 92% { opacity: 0; } 97% { opacity: 1; } 100% { opacity: 1; }
+}
+.ts-storm { position: absolute; top: 8px; left: 14px; font-size: 26px; animation: bob 2.4s ease-in-out infinite; }
+.ts-bolt { position: absolute; top: 34px; left: 28px; font-size: 20px; opacity: 0; animation: boltFlash 8s linear infinite; }
+@keyframes boltFlash {
+  0%, 8% { opacity: 0; } 10% { opacity: 1; } 12% { opacity: 0; }
+  22% { opacity: 0; } 24% { opacity: 1; } 26% { opacity: 0; } 100% { opacity: 0; }
+}
+.ts-moon { position: absolute; top: 12px; right: 16px; font-size: 26px; opacity: 0; animation: moonIn 8s linear infinite; }
+@keyframes moonIn {
+  0%, 52% { opacity: 0; transform: scale(.4); }
+  62% { opacity: 1; transform: scale(1); }
+  92% { opacity: 1; } 100% { opacity: 0; }
+}
+.ts-zzz { position: absolute; top: 58px; right: 34px; font-size: 18px; opacity: 0; animation: zzzFloat 8s linear infinite; }
+@keyframes zzzFloat {
+  0%, 58% { opacity: 0; transform: translateY(0); }
+  66% { opacity: 1; }
+  82% { opacity: 1; transform: translateY(-16px); }
+  92% { opacity: 0; transform: translateY(-22px); }
+  100% { opacity: 0; }
+}
+/* mini scene inside story intro cards */
+.story-toon { margin: 4px 0 10px; }
+.story-toon .toon-stage-wrap { border-radius: 12px; }

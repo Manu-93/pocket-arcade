@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Pocket Arcade</title>
-<meta name="theme-color" content="#12141f">
+<meta name="theme-color" content="#eef2fb">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Pocket Arcade">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/toons.css">
 </head>
 <body class="hub">
 <header>
@@ -20,26 +21,26 @@
   <button class="btn story-btn" id="btn-story">📖 The story of Sunny City</button>
 </header>
 <main id="game-grid">
-  <a class="card" href="games/parking-jam.html">
-    <span class="card-icon" style="--tint:#ff6b6b">🚗</span>
+  <a class="card" href="games/parking-jam.html" style="--tint:#ff6b6b">
+    <span class="card-icon">🚗</span>
     <span class="card-name">Parking Jam</span>
     <span class="card-desc">Tap cars out of the packed lot. One tap per car, no bumps, three stars.</span>
     <span class="card-progress" data-progress="parking"></span>
   </a>
-  <a class="card" href="games/bus-out.html">
-    <span class="card-icon" style="--tint:#4ecdc4">🚌</span>
+  <a class="card" href="games/bus-out.html" style="--tint:#4ecdc4">
+    <span class="card-icon">🚌</span>
     <span class="card-name">Bus Out</span>
     <span class="card-desc">Free buses from the traffic jam and fill them with the right-colored queue.</span>
     <span class="card-progress" data-progress="busout"></span>
   </a>
-  <a class="card" href="games/2048.html">
-    <span class="card-icon" style="--tint:#ffe66d">🔢</span>
+  <a class="card" href="games/2048.html" style="--tint:#ffe66d">
+    <span class="card-icon">🔢</span>
     <span class="card-name">2048</span>
     <span class="card-desc">Swipe tiles, merge matching numbers, reach 2048.</span>
     <span class="card-progress" data-progress="g2048"></span>
   </a>
-  <a class="card" href="games/lights-out.html">
-    <span class="card-icon" style="--tint:#a78bfa">💡</span>
+  <a class="card" href="games/lights-out.html" style="--tint:#a78bfa">
+    <span class="card-icon">💡</span>
     <span class="card-name">Lights Out</span>
     <span class="card-desc">Switch every light off. Tapping one flips its neighbors too.</span>
     <span class="card-progress" data-progress="lights"></span>
@@ -48,6 +49,8 @@
 <footer>Installed from the web — no app store, no ads, ever.</footer>
 <script src="js/common.js"></script>
 <script src="js/story.js"></script>
+<script src="js/toons.js"></script>
+<script src="js/toon-audio.js"></script>
 <script>
 (function () {
   var badges = {
@@ -61,9 +64,10 @@
     if (fn) el.textContent = fn();
   });
   // Story button + first-visit city intro (only if no game has been played yet)
-  document.getElementById('btn-story').addEventListener('click', function () { Story.city(); });
+  function openStory() { if (window.Toons) { Toons.play(); } else { Story.city(); } }
+  document.getElementById('btn-story').addEventListener('click', openStory);
   var fresh = !Story.started('parking') && !Story.started('busout') && !Story.started('lights') && !Store.get('g2048', 0);
-  if (fresh) setTimeout(function () { Story.city(); }, 600);
+  if (fresh) setTimeout(openStory, 600);
 })();
 </script>
 </body>

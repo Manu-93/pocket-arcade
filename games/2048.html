@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>2048 — Pocket Arcade</title>
-<meta name="theme-color" content="#12141f">
+<meta name="theme-color" content="#dcc492">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="apple-touch-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/toons.css">
 </head>
 <body>
 <div class="topbar">
@@ -41,6 +42,8 @@
 </div>
 <script src="../js/common.js"></script>
 <script src="../js/story.js"></script>
+<script src="../js/toons.js"></script>
+<script src="../js/toon-audio.js"></script>
 <script>
 (function () {
   'use strict';
@@ -51,7 +54,7 @@
   var tileEls = {};
 
   var FACE = {
-    2: ['#3b4261', '#e8eaf2'], 4: ['#46507a', '#e8eaf2'], 8: ['#5eeb8c', '#08221f'],
+    2: ['#fdf6e6', '#776a52'], 4: ['#f7e3ae', '#776a52'], 8: ['#5eeb8c', '#08221f'],
     16: ['#3ecf72', '#08221f'], 32: ['#ffe66d', '#241d00'], 64: ['#ffcf3e', '#241d00'],
     128: ['#ff9f68', '#2b1200'], 256: ['#ff8a4d', '#2b1200'], 512: ['#ff6b6b', '#2b0000'],
     1024: ['#f4544d', '#2b0000'], 2048: ['#ff3b3b', '#fff'], 4096: ['#a78bfa', '#fff'],

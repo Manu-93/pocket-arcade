@@ -113,6 +113,7 @@
     ov.innerHTML =
       '<div class="panel story-card">' +
       '<div class="story-icon" id="story-icon"></div>' +
+      '<div class="story-toon" id="story-toon" style="display:none"></div>' +
       '<h3 id="story-title"></h3>' +
       '<p id="story-text"></p>' +
       '<button class="btn primary" id="story-go">Continue ▸</button>' +
@@ -126,11 +127,18 @@
     return ov;
   }
 
-  function showCard(icon, title, text, cb) {
+  function showCard(icon, title, text, cb, toonKey) {
     var ov = ensureOverlay();
     ov.querySelector('#story-icon').textContent = icon;
     ov.querySelector('#story-title').textContent = title;
     ov.querySelector('#story-text').textContent = text;
+    var toonBox = ov.querySelector('#story-toon');
+    if (toonBox) {
+      var html = (toonKey && window.Toons) ? window.Toons.mini(toonKey) : '';
+      toonBox.innerHTML = html;
+      toonBox.style.display = html ? '' : 'none';
+      if (html && window.Toons) window.Toons.fit(toonBox);
+    }
     ov._cb = cb || null;
     // restart the entrance animation
     var panel = ov.querySelector('.story-card');
@@ -150,7 +158,7 @@
       if (!g) { if (cb) cb(); return; }
       if (seen(game, 'intro')) { if (cb) cb(); return; }
       mark(game, 'intro');
-      showCard(g.icon + ' ' + g.name, g.name, g.intro, cb);
+      showCard(g.icon + ' ' + g.name, g.name, g.intro, cb, game);
     },
 
     /* Milestone beat for a level win — returns {title,text} once per beat,
