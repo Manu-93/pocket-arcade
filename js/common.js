@@ -171,6 +171,7 @@ window.showToast = function (msg, ms) {
       html += '</div>';
     }
     html += '<div class="menu-sec">Options</div><div class="menu-actions">' +
+      '<button class="btn" data-act="settings">⚙️ Settings</button>' +
       '<button class="btn" data-act="restart">' + (cfg.levels ? '⟲ Restart level' : '↻ New board') + '</button>' +
       '<button class="btn" data-act="reset">🗑 Reset ' + (cfg.levels ? 'progress' : 'best score') + '</button>' +
       '<a class="btn" href="../index.html">← Back to hub</a></div></div>';
@@ -188,6 +189,9 @@ window.showToast = function (msg, ms) {
       if (n === cur) { close(); return; }
       Store.set(cfg.key, { level: n });
       location.reload();
+    });
+    overlay.querySelector('[data-act="settings"]').addEventListener('click', function () {
+      close(); PA.openSettings();
     });
     overlay.querySelector('[data-act="restart"]').addEventListener('click', function () { location.reload(); });
     overlay.querySelector('[data-act="reset"]').addEventListener('click', function () {
@@ -242,10 +246,45 @@ window.showToast = function (msg, ms) {
     try { navigator.vibrate(pattern); } catch (e) { /* unsupported */ }
   }
   apply(get());
+  /* Shared settings modal — used by the hub button and every game menu.
+   * Builds the panel on demand so it exists on all pages. */
+  function openSettings() {
+    var ov = document.getElementById('set-overlay');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'set-overlay';
+      ov.className = 'set-overlay';
+      ov.hidden = true;
+      ov.innerHTML =
+        '<div class="set-panel" role="dialog" aria-label="Settings">' +
+        '<div class="set-head"><h3>⚙️ Settings</h3><button class="menu-x" id="set-x" aria-label="Close">✕</button></div>' +
+        '<label class="set-row"><span>📳 Haptics (vibration)</span><input type="checkbox" id="set-haptics"></label>' +
+        '<label class="set-row"><span>🐢 Reduce motion</span><input type="checkbox" id="set-motion"></label>' +
+        '<label class="set-row"><span>🎨 Colorblind markers</span><input type="checkbox" id="set-cb"></label>' +
+        '<p class="set-note">Applies to every game on this device. Haptics need Android — iPhones don\'t vibrate for web pages.</p>' +
+        '</div>';
+      document.body.appendChild(ov);
+      ov.addEventListener('click', function (e) { if (e.target === ov) ov.hidden = true; });
+      ov.querySelector('#set-x').addEventListener('click', function () { ov.hidden = true; });
+      [['set-haptics', 'haptics'], ['set-motion', 'motion'], ['set-cb', 'cb']].forEach(function (p) {
+        ov.querySelector('#' + p[0]).addEventListener('change', function (e) {
+          var patch = {}; patch[p[1]] = e.target.checked;
+          set(patch);
+          if (p[1] === 'haptics' && e.target.checked) buzz(30); // feedback that it works
+        });
+      });
+    }
+    var s = get();
+    ov.querySelector('#set-haptics').checked = s.haptics;
+    ov.querySelector('#set-motion').checked = s.motion;
+    ov.querySelector('#set-cb').checked = s.cb;
+    ov.hidden = false;
+  }
   window.PA = window.PA || {};
   PA.getSettings = get;
   PA.setSettings = set;
   PA.buzz = buzz;
+  PA.openSettings = openSettings;
 })();
 /* Daily-challenge helpers + local session analytics boot. */
 (function dailyAndMetrics() {
