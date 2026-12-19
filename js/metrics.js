@@ -22,6 +22,26 @@
   function spd() { return Store.get('m.spd', {}); }
   function days() { return Store.get('m.days', []); }
 
+  /* Every dateKey that has at least one daily challenge completed. Daily marks
+   * are stored per-day as 'm.daily.<date>' (see common.js dailyMark), so we
+   * reconstruct the set by scanning localStorage. Sorted ascending. */
+  function dailyDays() {
+    var PREFIX = 'pa:m.daily.';
+    var out = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || k.indexOf(PREFIX) !== 0) continue;
+        try {
+          var v = JSON.parse(localStorage.getItem(k));
+          if (v && Object.keys(v).length) out.push(k.slice(PREFIX.length));
+        } catch (e) { /* skip corrupt entry */ }
+      }
+    } catch (e) { /* storage unavailable */ }
+    out.sort();
+    return out;
+  }
+
   function boot() {
     var t = today();
     if (!Store.get('m.first', null)) Store.set('m.first', t);
@@ -51,14 +71,16 @@
   }
 
   function dailyStreak() {
-    var dl = Store.get('m.daily', {});
+    var days = dailyDays();
+    var set = {};
+    days.forEach(function (k) { set[k] = true; });
     var t = new Date();
     var n = 0;
     // walk backwards; today counts only if already done
-    if (!dl[today()]) t = new Date(Date.now() - 864e5);
+    if (!set[today()]) t = new Date(Date.now() - 864e5);
     for (var i = 0; i < 60; i++) {
       var k = t.toISOString().slice(0, 10);
-      if (dl[k] && Object.keys(dl[k]).length) n++;
+      if (set[k]) n++;
       else break;
       t = new Date(t.getTime() - 864e5);
     }
@@ -136,5 +158,5 @@
       'This index is a local, single-device estimate — no data leaves your phone.</div>';
   }
 
-  window.Metrics = { boot: boot, ev: ev, hook: hook, render: render, label: label, today: today };
+  window.Metrics = { boot: boot, ev: ev, hook: hook, render: render, label: label, today: today, dailyDays: dailyDays };
 })();

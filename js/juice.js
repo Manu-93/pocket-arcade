@@ -24,11 +24,13 @@
     setTimeout(function () { el.remove(); }, hold + 450);
   };
 
-  /* Confetti burst at viewport coords (x, y) in px. */
+  /* Confetti burst at viewport coords (x, y) in px. Optional palette array
+   * overrides COLORS (used by the heart-confetti cosmetic). */
   var COLORS = ['#ff6b6b', '#ffb84d', '#4ecdc4', '#a78bfa', '#ffe66d', '#6ee7de', '#ff9ff3'];
-  PA.confetti = function (x, y, n) {
+  PA.confetti = function (x, y, n, palette) {
     if (PA.reduced) return;
     n = n || 46;
+    var pal = (palette && palette.length) ? palette : COLORS;
     var frag = document.createDocumentFragment();
     var pieces = [];
     for (var i = 0; i < n; i++) {
@@ -38,7 +40,7 @@
       var dist = 70 + Math.random() * 170;
       p.style.left = x + 'px';
       p.style.top = y + 'px';
-      p.style.background = COLORS[i % COLORS.length];
+      p.style.background = pal[i % pal.length];
       if (i % 3 === 0) { p.style.width = '6px'; p.style.height = '6px'; p.style.borderRadius = '50%'; }
       p.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(0) + 'px');
       p.style.setProperty('--dy', (Math.sin(ang) * dist * 0.7 - 60).toFixed(0) + 'px');

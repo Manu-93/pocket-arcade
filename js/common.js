@@ -1,5 +1,5 @@
 /* Shared helpers: persistent storage (localStorage), stars, toast, service worker. */
-window.PA_VERSION = 'v15';
+window.PA_VERSION = 'v16';
 
 /* Version marker: appended to the hub footer, or a subtle fixed chip on pages
  * without one — so it's always visible which build is running. Keep in sync
@@ -313,8 +313,13 @@ window.showToast = function (msg, ms) {
   function weekDone() { return Store.get('m.week.' + weekKey(), {}); }
   function dailyMark(game, stars) {
     var d = dailyDone();
+    var isNew = !d[game];
     d[game] = stars || 1;
     Store.set('m.daily.' + dateKey(), d);
+    /* One-shot flag for meta progression (js/meta.js): the first completion
+     * of each game's daily today always drops a surprise chest. Consumed by
+     * the next PA.meta.onWin for this game, so repeat wins don't re-trigger. */
+    if (isNew) Store.set('m.newDaily.' + dateKey(), game);
     /* Full house: all four dailies done in one day */
     if (window.Badges && d.parking && d.busout && d.g2048 && d.lights) {
       var b = Badges.grant('all-daily');
@@ -350,6 +355,11 @@ window.showToast = function (msg, ms) {
       var g = st.lights || (st.lights = { plays: 0, wins: 0, nears: 0 });
       g.perfect3 = (g.perfect3 || 0) + 1;
       Store.set('m.stats', st);
+    }
+    /* Meta progression (season XP, chests, lucky day, milestones) — loaded
+     * after common.js on every page; never let it break the win flow. */
+    if (window.PA && PA.meta) {
+      try { PA.meta.onWin(game, stars); } catch (e) { /* non-fatal */ }
     }
   }
 

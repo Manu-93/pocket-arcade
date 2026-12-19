@@ -5,7 +5,7 @@
  * EVERY DEPLOY: bump the CACHE version string below AND PA_VERSION in
  * js/common.js together — clients poll sw.js itself (cache-busted) and
  * auto-reload when it moves, no user action needed. */
-var CACHE = 'pocket-arcade-v15';
+var CACHE = 'pocket-arcade-v16';
 var ASSETS = [
   './',
   './index.html',
@@ -20,7 +20,10 @@ var ASSETS = [
   './js/toon-audio.js',
   './js/juice.js',
   './js/sfx.js',
+  './js/meta-logic.js',
+  './js/meta.js',
   './css/toons.css',
+  './css/meta.css',
   './assets/audio/toon-0.mp3',
   './assets/audio/toon-1.mp3',
   './assets/audio/toon-2.mp3',

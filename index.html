@@ -26,6 +26,7 @@
   <button class="sfx-btn" id="btn-sfx" aria-pressed="true">🔊 Sound on</button>
   <button class="sfx-btn" id="btn-settings">⚙️ Settings</button>
 </header>
+<div class="lucky-banner" id="lucky-banner" hidden></div>
 <main id="game-grid">
   <a class="card" href="games/parking-jam.html" style="--tint:#ff6b6b">
     <span class="card-icon">🚗</span>
@@ -63,6 +64,13 @@
     <div id="city-map"></div>
   </div>
 </section>
+<section id="season-section">
+  <div class="meta-card">
+    <span class="card-icon">🌟</span>
+    <span class="card-name">Season of Light</span>
+    <div id="season-mount"></div>
+  </div>
+</section>
 <section id="meta-grid">
   <div class="meta-card">
     <span class="card-icon">📅</span>
@@ -81,6 +89,16 @@
     <span class="card-name">Trophy shelf</span>
     <div id="trophy-box"></div>
   </div>
+  <div class="meta-card">
+    <span class="card-icon">🎒</span>
+    <span class="card-name">Wardrobe &amp; avatars</span>
+    <div id="wardrobe-mount"></div>
+  </div>
+  <div class="meta-card">
+    <span class="card-icon">📈</span>
+    <span class="card-name">This week</span>
+    <div id="recap-mount"></div>
+  </div>
 </section>
 <footer>Installed from the web — no app store, no ads, ever.</footer>
 <script src="js/city-logic.js"></script>
@@ -93,6 +111,8 @@
 <script src="js/metrics.js"></script>
 <script src="js/badges.js"></script>
 <script src="js/city.js"></script>
+<script src="js/meta-logic.js"></script>
+<script src="js/meta.js"></script>
 <script>
 (function () {
   // Sound toggle (SFX synth)

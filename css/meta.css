@@ -34,3 +34,113 @@
 .tf.got { opacity: 1; filter: none; background: #fff7dd; border: 2px solid #ffd93d; }
 .tf-i { font-size: 22px; display: block; }
 .tf-n { font-size: 9px; font-weight: 800; color: #26243e; display: block; margin-top: 2px; line-height: 1.2; }
+
+/* ============================================================
+   v15 — Seasons & Sparkle: season pass, wardrobe, themes, frames,
+   lucky dip, weekly recap, chest reveal. Shares meta.css tokens.
+   ============================================================ */
+
+/* ---- Shared modal layer (chest / wardrobe / recap) ----
+   Same show/hide pattern as .menu-overlay; z-index above the settings
+   modal (120) so a reward can never hide behind it. */
+.meta-overlay { position: fixed; inset: 0; background: #2c315273; display: none; place-items: center; z-index: 160; padding: 18px; }
+.meta-overlay.show { display: grid; }
+.meta-modal, .wardrobe-card, .chest-card {
+  background: #fff; border-radius: 18px; padding: 18px; width: 100%; max-width: 420px;
+  max-height: 82dvh; overflow-y: auto; box-shadow: 0 18px 50px rgba(38, 36, 62, 0.3);
+  animation: cardin .35s cubic-bezier(.2, .8, .3, 1) backwards;
+}
+.mm-title { font-size: 20px; font-weight: 900; color: #26243e; margin: 0 0 8px; text-align: center; }
+.mm-body { font-size: 13px; color: #6b6b8d; line-height: 1.55; margin: 0 0 14px; white-space: pre-line; }
+.btn.mm-btn, .btn.wd-close, .btn.chest-btn { width: 100%; margin-top: 4px; }
+
+/* ---- Weekly recap ---- */
+.btn.recap-btn { width: 100%; margin-bottom: 6px; }
+.recap-hint { font-size: 11px; color: #9aa1c9; font-weight: 700; margin: 0; }
+
+/* ---- Lucky banner + lucky dip chest ---- */
+.lucky-banner {
+  margin: 0 14px 12px; padding: 10px 14px; border-radius: 14px; text-align: center;
+  background: linear-gradient(90deg, #fff7dd, #eefbee); border: 2px solid #ffd93d;
+  font-size: 13px; font-weight: 800; color: #26243e; box-shadow: 0 4px 14px rgba(38, 36, 62, 0.08);
+}
+.chest-card { text-align: center; }
+.chest-box { font-size: 56px; line-height: 1.1; animation: chestPop .6s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes chestPop { 0% { transform: scale(0) rotate(-25deg); } 60% { transform: scale(1.25) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
+.chest-title { font-size: 18px; font-weight: 900; color: #26243e; margin: 6px 0 12px; }
+.chest-reward { display: flex; align-items: center; gap: 10px; text-align: left; background: #fff7dd; border: 2px solid #ffd93d; border-radius: 12px; padding: 10px 12px; }
+.chest-reward .wd-icon { font-size: 28px; }
+.chest-reward .wd-name { flex: 1; }
+.chest-new { font-size: 10px; font-weight: 900; color: #ff6b6b; background: #ffe3e3; border-radius: 8px; padding: 3px 8px; flex: none; }
+
+/* ---- Wardrobe summary card + modal ---- */
+.wd-summary { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.avatar-chip { width: 46px; height: 46px; border-radius: 50%; flex: none; background: #fff7dd; border: 2px solid #ffd93d; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+.wd-owned { font-size: 12px; font-weight: 800; color: #6b6b8d; }
+.btn.wd-open { width: 100%; }
+.wd-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.wd-count { font-size: 12px; font-weight: 800; color: #9aa1c9; }
+.wd-list { margin-bottom: 12px; }
+.wd-cat { font-size: 11px; font-weight: 900; color: #9aa1c9; text-transform: uppercase; letter-spacing: .05em; margin: 10px 0 4px; }
+.wd-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 6px; border-radius: 12px; background: #f2f4ff; border: 2px solid transparent; }
+.wd-row.equipped { border-color: #6bcb77; background: #eefbee; }
+.wd-row.locked { opacity: .5; }
+.wd-icon { font-size: 20px; flex: none; }
+.wd-name { flex: 1; font-size: 13px; font-weight: 800; color: #26243e; }
+.wd-rarity { font-size: 10px; font-weight: 900; flex: none; }
+.wd-state { font-size: 11px; font-weight: 900; color: #2e9e46; flex: none; }
+
+/* ---- Season card ---- */
+.season-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.season-name { font-weight: 900; font-size: 15px; color: #26243e; }
+.season-day { font-size: 11px; font-weight: 800; color: #9aa1c9; flex: 1; }
+.season-sparks { font-size: 13px; font-weight: 900; color: #4d96ff; }
+.season-bar { height: 10px; background: #eceffb; border-radius: 6px; overflow: hidden; margin-bottom: 4px; }
+.season-bar i { display: block; height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, #ffd93d, #ff9f43); transition: width .6s ease; }
+.sb-label { display: block; font-size: 10px; color: #9aa1c9; font-weight: 700; margin-bottom: 10px; }
+.season-track { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+.tier-node { flex: none; width: 46px; height: 58px; border-radius: 12px; background: #f2f4ff; border: 2px solid transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; opacity: .45; transition: transform .15s ease; }
+.tier-node:active { transform: scale(.94); }
+.tier-node .tn-icon { font-size: 17px; line-height: 1; }
+.tier-node .tn-num { font-size: 9px; font-weight: 800; color: #6b6b8d; }
+.tier-node.reached { opacity: 1; }
+.tier-node.claimed { background: #fff7dd; border-color: #ffd93d; opacity: 1; }
+.tier-node.claimable { background: #eefbee; border-color: #6bcb77; opacity: 1; animation: tierPulse 1.2s ease-in-out infinite; }
+@keyframes tierPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+.season-foot { margin-top: 8px; }
+.claim-all { width: 100%; }
+
+/* ---- Avatar frames (html[data-frame]) — ring the wardrobe avatar ---- */
+html[data-frame="gold"] .avatar-chip { border-color: #ffd93d; box-shadow: 0 0 0 3px #ffd93d55, 0 0 18px #ffd93d88; }
+html[data-frame="rainbow"] .avatar-chip {
+  border: 3px solid transparent;
+  background: linear-gradient(#fff7dd, #fff7dd) padding-box, linear-gradient(90deg, #ff6b6b, #ffb84d, #1fb5ab, #a78bfa) border-box;
+  box-shadow: 0 0 18px #a78bfa66;
+}
+
+/* ---- Themes (html[data-theme]) — retint the whole page through the
+   shared :root variables, body gradients and ambience blobs. meta.css
+   loads last, so these override the style.css defaults. ---- */
+html[data-theme="sunset"] { --bg: #fdeee2; --text: #4a2b38; --muted: #96606b; --accent: #ff8c5a; --card: #fff8f1; --line: #f2d9c8; }
+html[data-theme="sunset"] body {
+  background:
+    radial-gradient(1100px 700px at 88% -10%, #ffd9a8 0%, transparent 55%),
+    radial-gradient(900px 650px at -12% 108%, #ffc4d6 0%, transparent 52%),
+    radial-gradient(800px 480px at 50% 125%, #ffe9c9 0%, transparent 55%),
+    var(--bg);
+}
+html[data-theme="sunset"] .blobs i:nth-child(1) { background: #ff8c5a66; }
+html[data-theme="sunset"] .blobs i:nth-child(2) { background: #ff6b9d66; }
+html[data-theme="sunset"] .blobs i:nth-child(3) { background: #ffb84d66; }
+
+html[data-theme="ocean"] { --bg: #e2f1f8; --text: #17394a; --muted: #4f7385; --accent: #1fa8c9; --card: #f1fbff; --line: #c8e2ee; }
+html[data-theme="ocean"] body {
+  background:
+    radial-gradient(1100px 700px at 88% -10%, #bfe4ff 0%, transparent 55%),
+    radial-gradient(900px 650px at -12% 108%, #b8f0e4 0%, transparent 52%),
+    radial-gradient(800px 480px at 50% 125%, #cdeeff 0%, transparent 55%),
+    var(--bg);
+}
+html[data-theme="ocean"] .blobs i:nth-child(1) { background: #4d96ff66; }
+html[data-theme="ocean"] .blobs i:nth-child(2) { background: #2ec4b666; }
+html[data-theme="ocean"] .blobs i:nth-child(3) { background: #6bd5ff66; }
