@@ -110,13 +110,8 @@
 .season-foot { margin-top: 8px; }
 .claim-all { width: 100%; }
 
-/* ---- Avatar frames (html[data-frame]) — ring the wardrobe avatar ---- */
-html[data-frame="gold"] .avatar-chip { border-color: #ffd93d; box-shadow: 0 0 0 3px #ffd93d55, 0 0 18px #ffd93d88; }
-html[data-frame="rainbow"] .avatar-chip {
-  border: 3px solid transparent;
-  background: linear-gradient(#fff7dd, #fff7dd) padding-box, linear-gradient(90deg, #ff6b6b, #ffb84d, #1fb5ab, #a78bfa) border-box;
-  box-shadow: 0 0 18px #a78bfa66;
-}
+/* ---- Avatar frames now live on the buddy himself (.pb-gold / .pb-rainbow,
+   see the buddy section below) — the chip keeps its plain badge look ---- */
 
 /* ---- Themes (html[data-theme]) — retint the whole page through the
    shared :root variables, body gradients and ambience blobs. meta.css
@@ -144,3 +139,80 @@ html[data-theme="ocean"] body {
 html[data-theme="ocean"] .blobs i:nth-child(1) { background: #4d96ff66; }
 html[data-theme="ocean"] .blobs i:nth-child(2) { background: #2ec4b666; }
 html[data-theme="ocean"] .blobs i:nth-child(3) { background: #6bd5ff66; }
+
+/* ---- Buddy mascot 🐣 — the player's little companion. One component,
+   four sizes; everything scales off font-size (1em). Theme = the sky disc
+   behind him, frame = his ring, hat/topper ride on his head. ---- */
+.pa-buddy { position: relative; display: inline-block; width: 1em; height: 1em; font-size: 38px; vertical-align: middle; }
+.pa-buddy--xs { font-size: 30px; }
+.pa-buddy--sm { font-size: 38px; }
+.pa-buddy--md { font-size: 54px; }
+.pa-buddy--lg { font-size: 104px; }
+
+/* themed sky disc */
+.pa-buddy::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 50% 32%, #f2f7ff, #dce9ff); z-index: 0; }
+.pa-buddy.pb-sunset::after { background: linear-gradient(180deg, #ffe29a 0%, #ff9a76 58%, #b56576 100%); }
+.pa-buddy.pb-ocean::after { background: linear-gradient(180deg, #b8ecff 0%, #4da3ff 62%, #2d6cdf 100%); }
+
+/* frames: ring hugging the disc */
+.pa-buddy.pb-gold::before { content: ''; position: absolute; inset: -0.07em; border-radius: 50%; border: 0.055em solid #ffd166; box-shadow: 0 0 0.12em #ffd16688; z-index: 2; pointer-events: none; }
+.pa-buddy.pb-rainbow::before { content: ''; position: absolute; inset: -0.07em; border-radius: 50%; z-index: 2; pointer-events: none;
+  background: conic-gradient(#ff6b6b, #ffd166, #7ed957, #4da3ff, #a78bfa, #ff6b6b);
+  -webkit-mask: radial-gradient(circle, transparent 60%, #000 61%);
+  mask: radial-gradient(circle, transparent 60%, #000 61%);
+}
+
+/* the body: a soft round blob with face */
+.pb-body { position: absolute; left: 50%; bottom: 4%; width: 62%; height: 62%; transform: translateX(-50%); z-index: 1;
+  background: radial-gradient(circle at 35% 30%, #ffedaf, #ffd166 58%, #ffbe5c);
+  border-radius: 47% 47% 44% 44% / 58% 58% 42% 42%;
+  box-shadow: inset 0 -0.09em 0.14em #e8963d40;
+  animation: pbBob 2.8s ease-in-out infinite; }
+@keyframes pbBob { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-0.045em); } }
+.pb-eye { position: absolute; top: 30%; width: 12%; height: 17%; background: #26243e; border-radius: 50%; }
+.pb-eye::after { content: ''; position: absolute; top: 14%; left: 16%; width: 38%; height: 32%; background: #fff; border-radius: 50%; }
+.pb-eye-l { left: 24%; }
+.pb-eye-r { right: 24%; }
+.pb-blush { position: absolute; top: 54%; width: 15%; height: 9%; background: #ff9db8; opacity: .5; border-radius: 50%; }
+.pb-blush-l { left: 11%; }
+.pb-blush-r { right: 11%; }
+.pb-smile { position: absolute; top: 52%; left: 50%; transform: translateX(-50%); width: 26%; height: 15%;
+  border-bottom: 0.05em solid #26243e; border-radius: 0 0 60% 60% / 0 0 100% 100%; }
+
+/* hat sits on the head; topper floats above it */
+.pb-hat { position: absolute; left: 50%; top: 8%; transform: translateX(-50%); font-size: 0.42em; line-height: 1; z-index: 3; }
+.pb-topper { position: absolute; left: 50%; top: -16%; transform: translateX(-50%); font-size: 0.34em; line-height: 1; z-index: 3; animation: pbFloat 2.2s ease-in-out infinite; }
+@keyframes pbFloat { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-0.06em); } }
+
+/* happy hop when something new is worn */
+@keyframes pbHop { 0% { transform: scale(1, 1); } 30% { transform: translateY(-0.1em) scale(0.95, 1.07); } 55% { transform: translateY(0) scale(1.07, 0.93); } 75% { transform: scale(0.98, 1.02); } 100% { transform: scale(1, 1); } }
+.pb-hop { display: inline-block; animation: pbHop .55s ease; }
+
+/* wardrobe stage: big live preview */
+.wd-stage { display: flex; flex-direction: column; align-items: center; padding: 10px 0 14px; }
+.wd-stage-buddy { line-height: 0; }
+.wd-stage-name { margin-top: 10px; font-size: 11px; font-weight: 900; color: #9aa1c9; text-transform: uppercase; letter-spacing: .08em; }
+
+/* ---- Journey widget 🚶 — buddy walks the season road (game pages) ---- */
+.pa-journey { position: fixed; left: calc(10px + env(safe-area-inset-left, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  width: 176px; padding: 30px 10px 6px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+  background: rgba(255, 255, 255, .9); border: 2px solid #fff; border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(38, 36, 62, .14); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  pointer-events: none; z-index: 40; }
+.pj-end { font-size: 14px; line-height: 1; }
+.pj-line { position: relative; flex: 1; height: 6px; background: #e6e9f8; border-radius: 3px; }
+.pj-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; border-radius: 3px;
+  background: linear-gradient(90deg, #ffd93d, #ff9f43); transition: width .9s cubic-bezier(.3, .9, .4, 1); }
+.pj-tick { position: absolute; top: -2px; width: 2px; height: 10px; background: #c9cfec; border-radius: 1px; transform: translateX(-1px); transition: background .4s; }
+.pj-tick.on { background: #ff9f43; }
+.pj-buddy { position: absolute; bottom: 4px; left: 0%; transform: translateX(-50%); line-height: 0;
+  transition: left .9s cubic-bezier(.3, .9, .4, 1); }
+.pj-label { flex-basis: 100%; text-align: center; font-size: 9px; font-weight: 800; color: #6b6b8d; letter-spacing: .02em; }
+.pj-goal.pj-done { display: inline-block; animation: pjGlow 1.2s ease-in-out infinite; }
+@keyframes pjGlow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.3); } }
+
+/* respect reduced motion: buddy stands still, no hop/float/bob */
+@media (prefers-reduced-motion: reduce) {
+  .pb-body, .pb-topper, .pb-hop, .pj-goal.pj-done { animation: none; }
+  .pj-fill, .pj-buddy { transition: none; }
+}

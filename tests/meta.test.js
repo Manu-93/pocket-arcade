@@ -110,6 +110,22 @@ test('season: XP and tiers', () => {
   assert.strictEqual(M.tierReward(99), null);
 });
 
+test('journey: buddy progress is clamped 0-100 of the full season', () => {
+  const max = M.journeyMax();
+  assert.strictEqual(max, M.SEASON.tierXp * M.SEASON.tiers);
+  assert.strictEqual(M.journeyPct(0), 0);
+  assert.strictEqual(M.journeyPct(max), 100);
+  assert.strictEqual(M.journeyPct(max * 2), 100); // clamped, never above 100
+  assert.strictEqual(M.journeyPct(-10), 0);
+  assert.strictEqual(M.journeyPct(undefined), 0);
+  assert.strictEqual(M.journeyPct(max / 2), 50);
+});
+
+test('journey: complete only at the very end', () => {
+  assert.strictEqual(M.journeyComplete(M.journeyMax()), true);
+  assert.strictEqual(M.journeyComplete(M.journeyMax() - 1), false);
+});
+
 test('lucky day: deterministic, ~1/3 of days, valid type', () => {
   let lucky = 0;
   const d = new Date(2026, 11, 1);

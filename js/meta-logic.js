@@ -146,6 +146,16 @@
   };
   M.xpForWin = function (stars, lucky) { return (10 + (stars || 0) * 5) * (lucky ? 2 : 1); };
   M.tierFor = function (xp) { return Math.min(SEASON.tiers, Math.floor((xp || 0) / SEASON.tierXp)); };
+
+  /* Journey: where the buddy stands on the season road to the goal.
+   * Pure 0-100 progress; 100% = tier 10 = the season goal is reached. */
+  M.journeyMax = function () { return SEASON.tierXp * SEASON.tiers; };
+  M.journeyPct = function (xp) {
+    return Math.max(0, Math.min(100, Math.round((xp || 0) / M.journeyMax() * 100)));
+  };
+  /* Complete = the goal itself, not a rounded percentage (599/600 XP
+   * still rounds to 100% — the buddy must actually arrive). */
+  M.journeyComplete = function (xp) { return (xp || 0) >= M.journeyMax(); };
   var TIER_REWARDS = [
     { tier: 1,  type: 'sparks',   amount: 20 },
     { tier: 2,  type: 'cosmetic', id: 'hat_cap' },

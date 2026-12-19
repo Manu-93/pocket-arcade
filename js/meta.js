@@ -143,17 +143,34 @@
     else root.removeAttribute('data-frame');
     paintAvatar(m);
   }
+  /* ---------- cosmetics + buddy mascot ---------- */
+  /* The buddy is the player's little companion — drawn fresh from the
+   * equipped cosmetics: theme = the sky disc behind him, frame = his
+   * ring, hat + topper ride on his head. Pure markup, reusable anywhere
+   * (hub chip, wardrobe stage, journey widget on game pages). */
+  function mascotHTML(m, size) {
+    var eq = (m && m.equipped) || {};
+    var hat = eq.hat ? ML.cosmetic(eq.hat) : null;
+    var topper = eq.topper ? ML.cosmetic(eq.topper) : null;
+    var cls = 'pa-buddy pa-buddy--' + (size || 'sm');
+    if (eq.theme === 'theme_sunset') cls += ' pb-sunset';
+    else if (eq.theme === 'theme_ocean') cls += ' pb-ocean';
+    if (eq.frame === 'frame_gold') cls += ' pb-gold';
+    else if (eq.frame === 'frame_rainbow') cls += ' pb-rainbow';
+    return '<span class="' + cls + '" role="img" aria-label="Your buddy">' +
+      '<span class="pb-body">' +
+      '<span class="pb-eye pb-eye-l"></span><span class="pb-eye pb-eye-r"></span>' +
+      '<span class="pb-blush pb-blush-l"></span><span class="pb-blush pb-blush-r"></span>' +
+      '<span class="pb-smile"></span>' +
+      '</span>' +
+      (hat ? '<span class="pb-hat">' + hat.icon + '</span>' : '') +
+      (topper ? '<span class="pb-topper">' + topper.icon + '</span>' : '') +
+      '</span>';
+  }
   function paintAvatar(m) {
     var el = document.getElementById('avatar-chip');
     if (!el) return;
-    var parts = [];
-    ['hat', 'topper'].forEach(function (cat) {
-      if (m.equipped[cat]) {
-        var c = ML.cosmetic(m.equipped[cat]);
-        if (c) parts.push(c.icon);
-      }
-    });
-    el.textContent = parts.length ? parts.join(' ') : '🎮';
+    el.innerHTML = mascotHTML(m, 'xs');
   }
   /* Equipped confetti cosmetic: extra heart-coloured burst after every PA.celebrate. */
   function wrapConfetti() {
@@ -236,6 +253,7 @@
       var luckyXp = !!lucky && lucky.id === 'xp';
       var gain = ML.xpForWin(stars || 1, luckyXp);
       var tierBefore = ML.tierFor(m.xp);
+      var wasGoal = ML.journeyComplete(m.xp); /* did this win complete the season road? */
       m.xp += gain;
       var dw = m.dayWins[tk] || (m.dayWins[tk] = {});
       dw[game] = (dw[game] || 0) + 1;
@@ -270,6 +288,8 @@
       }
 
       checkMilestones();
+      paintJourney(m); /* buddy walks a step closer to the goal */
+      if (!wasGoal && ML.journeyComplete(m.xp)) banner('🏆 Your buddy reached the season goal!');
       if (isHub()) renderAll();
     } catch (e) { /* meta must never break gameplay */ }
   }
@@ -387,24 +407,38 @@
     var mount = document.getElementById('wardrobe-mount');
     if (!mount) return;
     var m = load();
-    var eq = [];
-    for (var i = 0; i < CATS.length; i++) {
-      if (m.equipped[CATS[i]]) {
-        var c = ML.cosmetic(m.equipped[CATS[i]]);
-        if (c) eq.push(c.icon);
-      }
-    }
     mount.innerHTML =
-      '<div class="wd-summary"><span id="avatar-chip" class="avatar-chip">' +
-      (eq.length ? eq.join(' ') : '🎮') + '</span>' +
+      '<div class="wd-summary"><span id="avatar-chip" class="avatar-chip"></span>' +
       '<span class="wd-owned">' + m.cosmetics.length + '/' + ML.COSMETICS.length + ' collected</span></div>' +
       '<button class="btn wd-open" type="button">🎩 Open wardrobe</button>';
+    paintAvatar(m);
     mount.querySelector('.wd-open').addEventListener('click', openWardrobe);
   }
   function openWardrobe() {
-    var m = load();
     var ov = document.createElement('div');
     ov.className = 'meta-overlay';
+    ov.innerHTML = '<div class="wardrobe-card">' +
+      '<div class="wd-head">🎩 Wardrobe <span class="wd-count"></span></div>' +
+      '<div class="wd-stage"></div>' +
+      '<div class="wd-list"></div>' +
+      '<button class="btn wd-close" type="button">Done</button></div>';
+    document.body.appendChild(ov);
+    requestAnimationFrame(function () { ov.classList.add('show'); });
+    ov.querySelector('.wd-close').addEventListener('click', function () { closeOverlay(ov); });
+    updateWardrobe(ov, false);
+  }
+  /* Re-render the wardrobe in place: equipping updates the big buddy
+   * preview live (with a happy hop) instead of closing + reopening. */
+  function updateWardrobe(ov, hop) {
+    var m = load();
+    var stage = ov.querySelector('.wd-stage');
+    if (stage) {
+      stage.innerHTML = '<span class="wd-stage-buddy' + (hop ? ' pb-hop' : '') + '">' +
+        mascotHTML(m, 'lg') + '</span>' +
+        '<span class="wd-stage-name">Your buddy</span>';
+    }
+    var count = ov.querySelector('.wd-count');
+    if (count) count.textContent = m.cosmetics.length + '/' + ML.COSMETICS.length;
     var rows = '';
     for (var ci = 0; ci < CATS.length; ci++) {
       var cat = CATS[ci];
@@ -423,22 +457,16 @@
           '</div>';
       }
     }
-    ov.innerHTML = '<div class="wardrobe-card">' +
-      '<div class="wd-head">🎩 Wardrobe <span class="wd-count">' + m.cosmetics.length + '/' + ML.COSMETICS.length + '</span></div>' +
-      '<div class="wd-list">' + rows + '</div>' +
-      '<button class="btn wd-close" type="button">Done</button></div>';
-    document.body.appendChild(ov);
-    requestAnimationFrame(function () { ov.classList.add('show'); });
-    ov.querySelector('.wd-close').addEventListener('click', function () { closeOverlay(ov); });
-    var rowEls = ov.querySelectorAll('.wd-row');
+    var listEl = ov.querySelector('.wd-list');
+    listEl.innerHTML = rows;
+    var rowEls = listEl.querySelectorAll('.wd-row');
     for (var ri = 0; ri < rowEls.length; ri++) {
       rowEls[ri].addEventListener('click', (function (row) {
         return function () {
           var id = row.getAttribute('data-id');
-          if (!owns(m, id)) { toast('🔒 ' + (HINTS[id] || 'Keep playing!')); return; }
+          if (!owns(load(), id)) { toast('🔒 ' + (HINTS[id] || 'Keep playing!')); return; }
           equip(id);
-          closeOverlay(ov);
-          openWardrobe(); /* reopen with fresh state */
+          updateWardrobe(ov, true); /* hop! preview updates live */
         };
       })(rowEls[ri]));
     }
@@ -446,6 +474,54 @@
   function closeOverlay(ov) {
     ov.classList.remove('show');
     setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 250);
+  }
+
+  /* ---------- journey widget 🚶 ---------- */
+  /* Injected on game pages: the buddy walks the season road from 🏠 to
+   * the 🏆 goal. His position = season XP progress, so every win moves
+   * him a step closer to the final goal. Pointer-events off — he never
+   * blocks play. */
+  function injectJourney() {
+    if (isHub() || document.getElementById('pa-journey')) return;
+    var el = document.createElement('div');
+    el.id = 'pa-journey';
+    el.className = 'pa-journey';
+    el.setAttribute('aria-hidden', 'true');
+    var ticks = '';
+    for (var t = 1; t <= 10; t++) ticks += '<i class="pj-tick" style="left:' + (t * 10) + '%"></i>';
+    el.innerHTML =
+      '<span class="pj-end">🏠</span>' +
+      '<span class="pj-line">' + ticks + '<i class="pj-fill"></i><span class="pj-buddy"></span></span>' +
+      '<span class="pj-end pj-goal">🏆</span>' +
+      '<span class="pj-label"></span>';
+    document.body.appendChild(el);
+  }
+  function paintJourney(m) {
+    var el = document.getElementById('pa-journey');
+    if (!el || !m) return;
+    var pct = ML.journeyPct(m.xp);
+    var fill = el.querySelector('.pj-fill');
+    var buddy = el.querySelector('.pj-buddy');
+    var goal = el.querySelector('.pj-goal');
+    var label = el.querySelector('.pj-label');
+    if (fill) fill.style.width = pct + '%';
+    if (buddy) {
+      buddy.style.left = Math.min(pct, 94) + '%'; /* stop beside the trophy, not on top of it */
+      buddy.innerHTML = mascotHTML(m, 'xs');
+    }
+    var ticks = el.querySelectorAll('.pj-tick');
+    for (var i = 0; i < ticks.length; i++) {
+      if (pct >= (i + 1) * 10) ticks[i].classList.add('on');
+      else ticks[i].classList.remove('on');
+    }
+    if (goal) {
+      if (pct >= 100) goal.classList.add('pj-done');
+      else goal.classList.remove('pj-done');
+    }
+    if (label) {
+      label.textContent = ML.journeyComplete(m.xp) ? '🎉 Season goal reached!'
+        : 'Season ' + (ML.seasonIndex(todayKey()) + 1) + ' · Tier ' + ML.tierFor(m.xp) + ' · ' + pct + '% to the goal';
+    }
   }
 
   /* ---------- weekly recap ---------- */
@@ -581,6 +657,9 @@
       if (isHub()) {
         renderAll();
         maybeAutoRecap(m);
+      } else {
+        injectJourney();
+        paintJourney(m);
       }
     } catch (e) { /* meta stays dark, game unaffected */ }
   }
