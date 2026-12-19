@@ -1,5 +1,5 @@
 /* Shared helpers: persistent storage (localStorage), stars, toast, service worker. */
-window.PA_VERSION = 'v17';
+window.PA_VERSION = 'v18';
 
 /* Version marker: appended to the hub footer, or a subtle fixed chip on pages
  * without one — so it's always visible which build is running. Keep in sync

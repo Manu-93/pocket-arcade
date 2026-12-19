@@ -144,10 +144,39 @@
     paintAvatar(m);
   }
   /* ---------- cosmetics + buddy mascot ---------- */
-  /* The buddy is the player's little companion — drawn fresh from the
-   * equipped cosmetics: theme = the sky disc behind him, frame = his
-   * ring, hat + topper ride on his head. Pure markup, reusable anywhere
+  /* The buddy is the player's little companion — a tiny person drawn fresh
+   * from the equipped cosmetics: theme = the sky disc behind him, frame =
+   * his ring, hat + topper ride on his head. Pure markup, reusable anywhere
    * (hub chip, wardrobe stage, journey widget on game pages). */
+  /* One little person: hair + tuft, face with eyes/blush/smile, a neck, a coral
+   * tee, arms with hands, legs with shoes. Big-head chibi proportions so he stays
+   * readable at 30px. Every part overlaps its neighbour (arms/legs tuck UNDER the
+   * torso, the neck bridges chin to collar) so nothing looks detached. Colors are
+   * fixed on purpose — cosmetics decorate him, they never repaint him. */
+  var PERSON_SVG =
+    '<svg class="pb-person" viewBox="0 0 64 64" aria-hidden="true" focusable="false">' +
+    /* legs + shoes first: they start high (y44) so the torso hem covers the tops */
+    '<rect x="24" y="44" width="6" height="14" rx="3" fill="#4a5d8a"/>' +
+    '<rect x="34" y="44" width="6" height="14" rx="3" fill="#4a5d8a"/>' +
+    '<rect x="22.5" y="55" width="9" height="5" rx="2.5" fill="#2f3e5c"/>' +
+    '<rect x="32.5" y="55" width="9" height="5" rx="2.5" fill="#2f3e5c"/>' +
+    /* arms next: shoulders tuck under the shirt, hands at the ends */
+    '<g transform="rotate(20 24 38)"><rect x="16.5" y="36" width="7.5" height="14" rx="3.75" fill="#ff9f68"/><circle cx="20.25" cy="50.5" r="3.3" fill="#ffd9b8"/></g>' +
+    '<g transform="rotate(-20 40 38)"><rect x="40" y="36" width="7.5" height="14" rx="3.75" fill="#ff9f68"/><circle cx="43.75" cy="50.5" r="3.3" fill="#ffd9b8"/></g>' +
+    /* neck: bridges the chin down to the collar (torso + face cover its ends) */
+    '<rect x="29" y="29" width="6" height="8" rx="2" fill="#ffd9b8"/>' +
+    /* torso: collar at y34, hem at y50 covers the leg tops */
+    '<rect x="21" y="34" width="22" height="16" rx="7" fill="#ff9f68"/>' +
+    /* hair + tuft + face: the chin rests on the collar */
+    '<circle cx="32" cy="17" r="14" fill="#6b4f3a"/>' +
+    '<ellipse cx="34" cy="4" rx="4.4" ry="2.7" fill="#6b4f3a" transform="rotate(-18 34 4)"/>' +
+    '<circle cx="32" cy="19" r="12.5" fill="#ffd9b8"/>' +
+    '<circle cx="27.4" cy="19.5" r="2.1" fill="#26243e"/><circle cx="26.7" cy="18.8" r="0.75" fill="#fff"/>' +
+    '<circle cx="36.6" cy="19.5" r="2.1" fill="#26243e"/><circle cx="35.9" cy="18.8" r="0.75" fill="#fff"/>' +
+    '<circle cx="23.6" cy="24" r="2.5" fill="#ff9db8" opacity=".75"/>' +
+    '<circle cx="40.4" cy="24" r="2.5" fill="#ff9db8" opacity=".75"/>' +
+    '<path d="M28.8,25.5 Q32,29 35.2,25.5" stroke="#26243e" stroke-width="1.7" fill="none" stroke-linecap="round"/>' +
+    '</svg>';
   function mascotHTML(m, size) {
     var eq = (m && m.equipped) || {};
     var hat = eq.hat ? ML.cosmetic(eq.hat) : null;
@@ -158,11 +187,7 @@
     if (eq.frame === 'frame_gold') cls += ' pb-gold';
     else if (eq.frame === 'frame_rainbow') cls += ' pb-rainbow';
     return '<span class="' + cls + '" role="img" aria-label="Your buddy">' +
-      '<span class="pb-body">' +
-      '<span class="pb-eye pb-eye-l"></span><span class="pb-eye pb-eye-r"></span>' +
-      '<span class="pb-blush pb-blush-l"></span><span class="pb-blush pb-blush-r"></span>' +
-      '<span class="pb-smile"></span>' +
-      '</span>' +
+      PERSON_SVG +
       (hat ? '<span class="pb-hat">' + hat.icon + '</span>' : '') +
       (topper ? '<span class="pb-topper">' + topper.icon + '</span>' : '') +
       '</span>';
@@ -368,13 +393,23 @@
       var reached = tier >= t;
       var claimed = !!m.claimed[t];
       var c = rw && rw.type === 'cosmetic' ? ML.cosmetic(rw.id) : null;
-      var label = rw ? (rw.type === 'sparks' ? '✨' + rw.amount : c ? c.icon : '🎊') : '?';
+      /* every tile reads the same: icon on top, tier number below —
+         sparkle tiles slot their amount in between, nothing shifts */
+      var icon = '?', amt = '';
+      if (rw) {
+        if (rw.type === 'sparks') { icon = '✨'; amt = '<span class="tn-amt">' + rw.amount + '</span>'; }
+        else if (c) { icon = c.icon; }
+        else { icon = '🎊'; }
+      }
       var tip = c ? c.name : rw && rw.type === 'sparks' ? rw.amount + ' sparkles' : 'Heart confetti';
       track += '<button class="tier-node' + (reached ? ' reached' : '') +
         (claimed ? ' claimed' : '') + (reached && !claimed ? ' claimable' : '') +
         '" data-tier="' + t + '" type="button" title="' + esc(tip) + '">' +
-        '<span class="tn-icon">' + (claimed ? '✓' : label) + '</span><span class="tn-num">' + t + '</span></button>';
+        '<span class="tn-icon">' + (claimed ? '✓' : icon) + '</span>' +
+        (claimed ? '' : amt) +
+        '<span class="tn-num">' + t + '</span></button>';
     }
+    var canClaim = hasClaimable(m);
     mount.innerHTML =
       '<div class="season-head">' +
       '<span class="season-name">Season ' + (idx + 1) + '</span>' +
@@ -384,8 +419,8 @@
       '<div class="season-bar"><i style="width:' + pct + '%"></i>' +
       '<span class="sb-label">' + (tier < 10 ? 'Tier ' + tier + ' · ' + (60 - xpInTier) + ' XP to next' : 'Tier 10 · MAX') + '</span></div>' +
       '<div class="season-track">' + track + '</div>' +
-      '<div class="season-foot"><button class="btn claim-all" type="button"' +
-      (hasClaimable(m) ? '' : ' disabled') + '>Claim all</button></div>';
+      '<div class="season-foot"><button class="btn claim-all' + (canClaim ? ' primary' : '') + '" type="button"' +
+      (canClaim ? '' : ' disabled') + '>Claim all</button></div>';
     var nodes = mount.querySelectorAll('.tier-node');
     for (var i = 0; i < nodes.length; i++) {
       nodes[i].addEventListener('click', (function (btn) {
